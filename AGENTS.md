@@ -13,7 +13,7 @@ Simulation also serves as the evaluation baseline for enhancement.
 
 ## Status
 
-**Docs-only phase. There is no code yet.** Do not add source code, `pyproject.toml`, or CI unless the task explicitly asks for it. When code starts, follow `docs/architecture.md` and `docs/conventions.md`.
+`vfvi simulate` works for **cataract** on **still images** (PNG, JPEG). Everything else in the docs is planned: video, macular degeneration, `enhance`, `compare`, and CI. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
 
 ## Where to look (read before acting)
 
@@ -31,11 +31,11 @@ Simulation also serves as the evaluation baseline for enhancement.
 
 Keep docs and code in sync: a change to behaviour updates the matching doc in the same commit.
 
-## Stack and tooling (target)
+## Stack and tooling
 
 - Python ≥ 3.11, managed with `uv`; `pyproject.toml` is the single config file.
-- CLI: `typer`. Config/models: `pydantic` v2. HTTP: `httpx`.
-- Video I/O: `ffmpeg` / `ffprobe` via subprocess (no heavy wrappers). Image ops: `numpy` + `opencv-python-headless`.
+- CLI: `typer`. Config/models: `pydantic` v2. HTTP: `httpx` (planned).
+- Video I/O (planned): `ffmpeg` / `ffprobe` via subprocess (no heavy wrappers). Image I/O and ops: `numpy` + `opencv-python-headless`.
 - Lint/format: `ruff`. Types: `mypy --strict` (or `pyright`). Tests: `pytest`.
 - Package name: `vision_assist` under `src/`. Console script: `vfvi`.
 
@@ -48,7 +48,7 @@ Keep docs and code in sync: a change to behaviour updates the matching doc in th
 5. **Conditions are plugins with parameters, not hard-coded branches.** Adding a condition must not require edits to pipeline core (see `docs/architecture.md`).
 6. **Cost safety.** Video is billed per second of output. Any command that would trigger paid API calls must support `--dry-run` (segment count, seconds, estimated cost) and honour `--max-seconds`. Never hard-code prices.
 7. **Don't overclaim medically.** Simulations are approximations, not diagnostic tools. Keep disclaimers from `docs/conditions.md` in user-facing output/docs.
-8. Large media files are never committed; use `data/` (gitignored) and tiny synthetic fixtures under `tests/fixtures/`.
+8. Never commit media, except small sample images in `examples/`. Keep local media in `data/` (gitignored). Tests generate their own synthetic frames.
 
 ## Working agreements
 

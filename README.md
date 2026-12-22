@@ -12,15 +12,33 @@ Supported conditions (initially):
 | Condition | Simulation | Enhancement |
 |---|---|---|
 | Macular degeneration (central scotoma, distortion, lost contrast) | planned | planned |
-| Cataract (haze, glare, yellowing, reduced contrast) | planned | planned |
+| Cataract (haze, glare, yellowing, reduced contrast) | still images | planned |
 
-> **Status:** planning. The repository contains documentation only, with no code yet.
+> **Status:** early. Cataract simulation works on PNG and JPEG images. Video, macular degeneration, and enhancement are planned.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
+
+## Usage
+
+You need Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+
+# Simulate how a person with a cataract might see a photo (no network, deterministic)
+uv run vfvi simulate photo.jpg --condition cataract --severity 0.6 -o out.jpg
+
+# List the conditions
+uv run vfvi conditions
+```
+
+`simulate` also writes `out.jpg.report.json` with the settings it used.
+
+See [examples/](examples/README.md) for a photo before and after.
 
 ## Planned usage
 
 ```bash
-# Simulate how a cataract patient might see a video (no network, deterministic)
+# Simulate a video
 vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out_sim.mp4
 
 # Enhance a video for macular degeneration with FLUX (needs BFL_API_KEY; billed per second)
@@ -47,9 +65,9 @@ See [docs/cli.md](docs/cli.md) for the full specification.
 
 AI coding agents: start with [AGENTS.md](AGENTS.md).
 
-## Requirements (target)
+## Requirements
 
-Python 3.11+, `ffmpeg` on `PATH`, and a BFL API key (`BFL_API_KEY`) for enhancement. Simulation needs no key.
+Python 3.11+. The planned video support will need `ffmpeg` on `PATH`, and enhancement will need a BFL API key (`BFL_API_KEY`). Simulation needs no key.
 
 ## License
 

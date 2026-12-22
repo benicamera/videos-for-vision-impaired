@@ -1,5 +1,9 @@
 # Roadmap
 
+## Status
+
+`vfvi simulate` works for cataract on still images. That covers M0 without CI, the image part of M1, and the cataract part of M2.
+
 ## Milestones
 
 1. **M0 Scaffold:** `pyproject.toml`, `uv`, `ruff`, `mypy`, `pytest`, CI, the `vfvi --help` skeleton.

@@ -1,0 +1,74 @@
+"""Deterministic image filters that conditions compose.
+
+All filters are pure and take and return linear light in 0..1. `sigma` and `radius` are
+fractions of the image's short side, so a value looks the same at any resolution.
+"""
+
+import cv2
+import numpy as np
+
+from vision_assist.frames import FloatImage, Frame
+
+_MAX_SIGMA_PX = 8.0
+
+_LUMINANCE = np.array([[0.2126, 0.7152, 0.0722]], dtype=np.float32)
+
+_CODES = np.arange(256) / 255
+_SRGB_TO_LINEAR = np.where(
+    _CODES <= 0.04045, _CODES / 12.92, ((_CODES + 0.055) / 1.055) ** 2.4
+).astype(np.float32)
+
+
+def to_linear(frame: Frame) -> FloatImage:
+    """Decode sRGB code values to linear light."""
+    return np.asarray(cv2.LUT(frame, _SRGB_TO_LINEAR), dtype=np.float32)
+
+
+def to_srgb(img: FloatImage) -> Frame:
+    """Encode linear light as sRGB code values."""
+    x = np.clip(img, 0, 1)
+    encoded = np.where(x <= 0.0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - 0.055)
+    return np.rint(encoded * 255).astype(np.uint8)
+
+
+def tint(img: FloatImage, gain: tuple[float, float, float]) -> FloatImage:
+    """Multiply each RGB channel by its gain."""
+    return np.asarray(cv2.transform(img, np.diag(gain)), dtype=np.float32)
+
+
+def adjust_contrast(img: FloatImage, factor: float) -> FloatImage:
+    """Scale each pixel's distance from the mean luminance by `factor`."""
+    mean = cv2.mean(cv2.transform(img, _LUMINANCE))[0]
+    return np.asarray(cv2.addWeighted(img, factor, img, 0, mean * (1 - factor)), dtype=np.float32)
+
+
+def gaussian_blur(img: FloatImage, sigma: float) -> FloatImage:
+    """Blur with a Gaussian of standard deviation `sigma`."""
+    height, width = img.shape[:2]
+    sigma_px = sigma * min(height, width)
+    # Cost grows with sigma. A wide blur leaves no fine detail, so a reduced copy will do.
+    shrink = max(1.0, sigma_px / _MAX_SIGMA_PX)
+    small = cv2.resize(
+        img, (round(width / shrink), round(height / shrink)), interpolation=cv2.INTER_AREA
+    )
+    blurred = cv2.resize(cv2.GaussianBlur(small, (0, 0), sigma_px / shrink), (width, height))
+    return np.asarray(blurred, dtype=np.float32)
+
+
+def bloom(
+    img: FloatImage, source: FloatImage, threshold: float, radius: float, strength: float
+) -> FloatImage:
+    """Blend `img` toward the glow that the bright parts of `source` cast around them.
+
+    A pixel starts to glow when its brightest channel passes `threshold` and glows fully at 1.
+    """
+    # Adding the glow instead would clip large white areas and lose their tint.
+    peak = source.max(axis=2, keepdims=True)
+    coverage = np.clip((peak - threshold) / (1 - threshold), 0, 1)
+    glow = strength * gaussian_blur(np.concatenate([source * coverage, coverage], axis=2), radius)
+    return img * (1 - glow[..., 3:]) + glow[..., :3]
+
+
+def shadow_crush(img: FloatImage, gamma: float) -> FloatImage:
+    """Raise to the power `gamma`. Above 1, shadows lose a larger share of light than highlights."""
+    return np.asarray(cv2.pow(img, gamma), dtype=np.float32)

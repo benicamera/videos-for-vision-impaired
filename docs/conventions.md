@@ -13,12 +13,12 @@
 ## Tests
 
 - `pytest`; tests mirror the source tree under `tests/`.
-- Fixtures: tiny synthetic media generated at test time (e.g. a 64×64 gradient video made with ffmpeg or numpy). Never commit real video.
+- Fixtures: tiny synthetic media generated at test time (e.g. a 64×64 gradient made with ffmpeg or numpy). Never commit media as a fixture.
 - Categories: unit (filters, prompts, cache), property (monotonicity, determinism), integration (CLI via `typer.testing.CliRunner` using `--backend fake`).
 - Marks: `live` (real API; opt-in).
 - Required before merge: `ruff check`, `ruff format --check`, `mypy`, `pytest`.
 
-## Commands (once code exists)
+## Commands
 
 ```bash
 uv sync
@@ -35,14 +35,15 @@ AGENTS.md  README.md  LICENSE
 docs/            specs and ADRs
 src/vision_assist/
 tests/
-data/            gitignored: local sample media, caches, outputs
+examples/        small sample images: simulation inputs and outputs
+data/            gitignored: local media, caches, outputs
 ```
 
 ## Git
 
 - Branch per task; focused commits with imperative subjects ("Add cataract bloom filter").
 - Docs change together with behaviour.
-- Never commit: media files, `.env`, API keys, cache directories.
+- Never commit: media files (except small sample images in `examples/`), `.env`, API keys, cache directories.
 
 ## Docs
 

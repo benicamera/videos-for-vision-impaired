@@ -28,10 +28,12 @@ Clouding of the lens scatters light.
 | Effect | Description | Parameter driver |
 |---|---|---|
 | Diffuse blur | Overall loss of sharpness | Gaussian σ ∝ severity |
-| Contrast reduction | Washed-out look | blend toward mid-grey / luminance mean |
+| Contrast reduction | Washed-out look | blend toward the mean luminance |
 | Yellow/brown tint | Reduced blue sensitivity | shift toward warm; blue channel attenuated |
-| Glare / veiling light | Bright sources bloom and halo; low sun is very disabling | threshold bright pixels, large-radius bloom added back |
-| Reduced night vision | Dark regions crushed | gamma/lift in shadows |
+| Glare / veiling light | Bright sources bloom and halo; low sun is very disabling | soft threshold on bright pixels, blend toward their large-radius blur |
+| Reduced night vision | Dark regions crushed | gamma above 1 in linear light |
+
+`docs/simulation.md` has the exact values.
 
 Enhancement goals: raise local contrast, boost saturation of blue/green hues, reduce bright-source glare (tone-map highlights), crisp edges.
 
