@@ -84,7 +84,7 @@ Trial of the condition prompts, 2026-12-22: one still (`examples/rocket.jpg`), o
 - **Cataract:** the glare around the lamps is gone, the sky and towers are clearer, and the layout is unchanged.
 - **Macular degeneration, `outline`:** the outlines are bold and the layout is unchanged, but the photo turned into a cartoon.
 
-The focus trials below used the prompts from before the zoom was added. The zoom is untested on the real API.
+The focus trials below used the prompts from before the zoom was added, except the last one.
 
 Trial of `FOCUS_PROMPT`, same day: one edit of COCO val2017 image 171382, a skateboarder on a busy street. The skateboarder and the board look unchanged. All pedestrians, taxis, signs, and traffic lights are gone, and so are the buildings: a plain grey background replaced the street. The viewer can no longer tell where the scene takes place.
 
@@ -110,6 +110,11 @@ Trial of both prompts, with and without `focus`, on a second clip (`examples/goa
 - **Without `focus`:** cataract changes little. `outline` is strong but turns yellow shirts light blue and the referee and goalkeeper red.
 - **Cataract with `focus`:** the crowd and adverts are replaced by grass, and the on-screen logo fades.
 - **`outline` with `focus`:** the crowd and adverts are gone, shirt colours stay, and the players have dark edges. The clearest result of the four.
+
+Trial of the zoom, same day: one `outline` run with `focus` on the same clip, at severity 1.
+
+- **Larger players:** they fill much more of the picture, with dark edges and clear shirt colours.
+- **Not faithful:** the goal, the goalkeeper, and the penalty kick are gone. FLUX zoomed in on the players waiting at the edge of the area and redrew them in positions, poses, and shirt numbers that the source does not show. The viewer cannot tell that a goal is scored.
 
 Longer clips are untested.
 
