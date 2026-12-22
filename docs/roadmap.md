@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract and macular degeneration on images and video. That covers M0 without CI, M1, and M2 without golden tests. The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
+`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting and runs the tests. That covers M0, M1, and M2 without golden tests. The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
 
 ## Milestones
 

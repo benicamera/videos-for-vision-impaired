@@ -13,7 +13,7 @@ Simulation also serves as the evaluation baseline for enhancement.
 
 ## Status
 
-`vfvi simulate` works for **cataract** and **macular degeneration**, on **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). Everything else in the docs is planned: `--gaze`, `--seed`, `enhance`, `compare`, and CI. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
+`vfvi simulate` works for **cataract** and **macular degeneration**, on **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). Everything else in the docs is planned: `--gaze`, `--seed`, `enhance`, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
 
 ## Where to look (read before acting)
 
