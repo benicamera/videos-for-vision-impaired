@@ -1,4 +1,5 @@
 import json
+from importlib.metadata import version
 from pathlib import Path
 
 import cv2
@@ -155,3 +156,10 @@ def test_conditions_lists_every_registered_condition() -> None:
         assert condition.name in result.stdout
         assert condition.description in result.stdout
         assert condition.disclaimer in result.stdout
+
+
+def test_version_is_printed() -> None:
+    result = run("--version")
+
+    assert result.exit_code == 0
+    assert result.stdout == f"vfvi {version('vision-assist')}\n"

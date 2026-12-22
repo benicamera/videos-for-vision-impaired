@@ -37,6 +37,24 @@ app = typer.Typer(
 )
 
 
+def _print_version(requested: bool) -> None:
+    if requested:
+        typer.echo(f"vfvi {version('vision-assist')}")
+        raise typer.Exit
+
+
+@app.callback()
+def _main(
+    show_version: Annotated[
+        bool,
+        typer.Option(
+            "--version", callback=_print_version, is_eager=True, help="Print the version and exit."
+        ),
+    ] = False,
+) -> None:
+    pass
+
+
 def _condition_option(names: Iterable[str]) -> Any:
     return typer.Option("--condition", "-c", help=f"One of: {', '.join(names)}.")
 
