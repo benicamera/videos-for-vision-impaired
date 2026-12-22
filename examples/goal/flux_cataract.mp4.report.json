@@ -1,0 +1,12 @@
+{
+  "input": "original.mp4",
+  "output": "flux_cataract.mp4",
+  "condition": "cataract",
+  "severity": 1.0,
+  "tool_version": "0.1.0",
+  "disclaimer": "Simulations are approximations for awareness and design purposes. Real experience varies widely between individuals and is not captured by a single slider. This tool is not a medical device and must not be used for diagnosis.",
+  "backend": "bfl",
+  "look": "photo",
+  "focus": false,
+  "prompt": "Apply a strong visibility restyle to the whole scene. Raise the local contrast and make every edge crisp and well defined. Render blues and greens clear and saturated, and whites neutral. Tone down glare and bright highlights so that the detail inside them is visible. Lift the shadows so that dark areas are easy to read. Keep everything else exactly as in the source: the people, their faces, the objects, the wording of on-screen text, the framing, the motion, and the timing."
+}

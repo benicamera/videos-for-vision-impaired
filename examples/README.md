@@ -60,6 +60,29 @@ uv run vfvi enhance examples/warehouse.mp4 -c macular-degeneration -s 1 --backen
 uv run vfvi enhance examples/warehouse.mp4 -c cataract -s 1 --backend bfl -o examples/warehouse_enhanced_cataract.mp4
 ```
 
+## Penalty goal, every mode
+
+The [main README](../README.md#demo-a-penalty-goal) shows all versions. The files are in [goal/](goal/).
+
+Free and deterministic (for a `_sim` file of an enhanced clip, run `simulate` on that clip with its condition at severity 0.6):
+
+```bash
+uv run vfvi simulate examples/goal/original.mp4 -c cataract -s 0.6 -o examples/goal/sim_cataract.mp4
+uv run vfvi simulate examples/goal/original.mp4 -c macular-degeneration -s 0.6 -o examples/goal/sim_macular-degeneration.mp4
+uv run vfvi enhance examples/goal/original.mp4 -c cataract -s 0.6 -o examples/goal/classic_cataract.mp4
+```
+
+These need `BFL_API_KEY` and **cost money**. FLUX gives a slightly different result each time:
+
+```bash
+uv run vfvi enhance examples/goal/original.mp4 -c cataract -s 1 --backend bfl -o examples/goal/flux_cataract.mp4
+uv run vfvi enhance examples/goal/original.mp4 -c cataract -s 1 --backend bfl --focus -o examples/goal/flux_cataract_focus.mp4
+uv run vfvi enhance examples/goal/original.mp4 -c macular-degeneration -s 1 --backend bfl -o examples/goal/flux_md_photo.mp4
+uv run vfvi enhance examples/goal/original.mp4 -c macular-degeneration -s 1 --backend bfl --focus -o examples/goal/flux_md_photo_focus.mp4
+uv run vfvi enhance examples/goal/original.mp4 -c macular-degeneration -s 1 --backend bfl --look outline -o examples/goal/flux_md_outline.mp4
+uv run vfvi enhance examples/goal/original.mp4 -c macular-degeneration -s 1 --backend bfl --look outline --focus -o examples/goal/flux_md_outline_focus.mp4
+```
+
 ## Limits and source
 
 The simulations are approximations. They are not medical devices and must not be used for diagnosis.
@@ -67,3 +90,5 @@ The simulations are approximations. They are not medical devices and must not be
 `rocket.jpg` is a [SpaceX photo](https://www.flickr.com/photos/spacexphotos/16511594820/) released into the public domain. The copy comes from the [scikit-image sample data](https://github.com/scikit-image/scikit-image/blob/v0.24.0/skimage/data/rocket.jpg).
 
 `warehouse.mp4` is cut from `worker-zone-detection.mp4` in Intel's [sample-videos](https://github.com/intel-iot-devkit/sample-videos), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: seconds 3 to 6 only, scaled to 1280x720, 24 fps, no audio. `warehouse_enhanced.mp4`, `warehouse_enhanced_outline.mp4`, and `warehouse_enhanced_cataract.mp4` are AI edits of that cut, made with FLUX. `warehouse_comparison.mp4` and `warehouse_comparison.gif` show the cut and the two edits for macular degeneration side by side. The same licence and credit apply to all of them.
+
+`goal/original.mp4` is seconds 8.5 to 13.5 of the 480p version of [2022 FIFA World Cup's first goal](https://commons.wikimedia.org/wiki/File:2022_FIFA_World_Cup's_first_goal_by_Enner_Valencia_of_Ecuador_against_Qatar.webm) by Mehr News Agency (Mehdi Mortazavian), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: trimmed and re-encoded. The other files in `goal/` are filtered or AI-edited (FLUX) versions of it, and the same licence and credit apply. Some FLUX edits fade or remove the on-screen Mehr News logo. The licence is the agency's own and may not cover FIFA's rights in the match.

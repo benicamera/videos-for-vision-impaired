@@ -112,7 +112,14 @@ Trial of the cataract prompt on the same clip, same day, one run at severity 1, 
 - **Moderate effect:** the vest and the red floor lines stand out more. RMS contrast rises from 37 to 42, but the picture gets darker (mean brightness 85 instead of 99) and dark corners lose detail.
 - **Weaker than the classic filter in the simulated view** (severity 1): RMS contrast is 17.3 for the source, 18.5 for FLUX, and 29.3 for the classic filter. The classic filter is built to undo this simulation, so the comparison favours it. Without the simulation it looks harsh and noisy, and FLUX looks natural.
 
-`focus=True` and longer clips are untested on video.
+Trial of all three prompts, with and without `focus`, on a second clip (`examples/goal/original.mp4`, 5 s, a penalty kick seen from the stands, 854x480), same day, one run each at severity 1. Only single frames were checked, not playback.
+
+- **Without `focus`:** cataract and `photo` change little. `outline` is strong but turns yellow shirts light blue and the referee and goalkeeper red.
+- **Cataract with `focus`:** the crowd and adverts are replaced by grass, and the on-screen logo fades.
+- **`photo` with `focus`:** the crowd stays, a player who is not in the source appears, and another moves.
+- **`outline` with `focus`:** the crowd and adverts are gone, shirt colours stay, and the players have dark edges. The clearest result of the six.
+
+Longer clips are untested.
 
 A change to a prompt changes the results, and later the cache keys.
 
