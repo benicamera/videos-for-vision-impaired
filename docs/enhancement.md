@@ -1,42 +1,45 @@
 # AI enhancement (FLUX)
 
-Goal: produce a version of the media that is easier to perceive for a viewer with the chosen condition, while staying faithful to the original content. Faithfulness matters more than style: no invented objects, no changed text, no altered faces.
+Goal: produce a version of the media that is easier to perceive for a viewer with the chosen condition, while staying faithful to the original content. Faithfulness matters more than style: no invented objects, no changed text, no altered faces, no changed motion or timing.
 
 ## Approach
 
-1. **Image-to-image editing** with a FLUX model: pass the frame as the input image plus a text prompt describing the target look (see `docs/flux-integration.md`).
-2. **Conservative by default.** Low edit strength where the API allows it; prompts say what to keep ("preserve all objects, text, faces and layout exactly").
-3. **Deterministic post-processing** (sharpen, local contrast / CLAHE, tone-mapping) applied after the model, driven by `Condition.enhancement_params`. This part is cheap and always available as a fallback (`--backend fake` can use only this).
+1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX Video Edit (default) or FLUX 3.1 Video, with a prompt describing the target look and what must stay unchanged.
+2. **Conservative by default.** Prompts say what to keep ("keep the camera, framing, timing, faces and on-screen text exactly as in the source").
+3. **Deterministic post-processing** (sharpen, local contrast / CLAHE, tone-mapping, optional upscale) applied after the model, driven by `Condition.enhancement_params`. This is cheap, always available, and doubles as the `--backend fake` behaviour.
+
+## Pipeline for video
+
+1. **Segment** the input at scene changes, with every segment ≤ 15 s (Video Edit limit; ≤ 20 s for 3.1 Video). Very short tails (< 17 frames at 24 fps) are merged into the previous segment.
+2. **Normalise** each segment (24 fps, no larger than needed, H.264 mp4) and keep the original audio track aside.
+3. **Edit** each segment via the backend (cached, bounded concurrency).
+4. **Stitch** the edited segments with ffmpeg; resample to the source frame rate if required; restore original audio if the backend altered or dropped it.
+5. **Post-process** and optionally **upscale** (the Video Edit output is capped at 720p).
+6. **Report**: segments, prompts, billed seconds, cache hits, fallbacks.
+
+Cross-segment consistency is the main risk: the same character or scene can look slightly different between segments. Mitigations: cut at scene changes only; use identical prompts per run; apply a shared tone curve or colour match across segments in post.
+
+### Fallback: keyframe propagation
+
+For image-only backends, or a cheap preview (`--mode preview`): enhance keyframes only (scene-based or every N seconds, capped by `--max-frames`) and propagate to the other frames with a per-scene tone curve (and local-contrast gain) fitted from original to enhanced keyframe, then optical-flow warping of the residual. Use a fixed seed for every call. Full per-frame enhancement needs an explicit flag and a visible cost estimate.
+
+## Images
+
+Images go through an image-edit model (FLUX 3 Image / Klein / FLUX.2) behind the same backend interface, with the same prompts and post-processing.
 
 ## Prompts
 
-Built in `enhancement/prompts.py` from a template plus condition and severity. Positive phrasing only (FLUX has no negative prompts).
+Built in `enhancement/prompts.py` from a template plus condition and severity. Positive phrasing only (no negative prompts in FLUX).
 
 Cataract (sketch):
 
-> Restyle this photograph for a viewer with cataracts: strong local contrast, crisp well-defined edges, saturated blue and green hues, softened glare with highlights toned down, clean separation between foreground and background. Keep every object, face, text and the composition exactly as in the source image.
+> Using video 1 as the base, restyle it for a viewer with cataracts: strong local contrast, crisp well-defined edges, saturated blue and green hues, softened glare with highlights toned down, clean separation between foreground and background. Keep every object, face, on-screen text, the camera move, framing and timing exactly as in video 1.
 
 Macular degeneration (sketch):
 
-> Restyle this photograph for a viewer with central vision loss: bold high-contrast outlines around subjects, simplified large shapes, enlarged and thickened fine details, clear luminance separation between subject and background, minimal fine texture. Keep every object, face, text and the composition exactly as in the source image.
+> Using video 1 as the base, restyle it for a viewer with central vision loss: bold high-contrast outlines around subjects, simplified large shapes, enlarged and thickened fine details, clear luminance separation between subject and background, minimal fine texture. Keep every object, face, on-screen text, the camera move, framing and timing exactly as in video 1.
 
-Severity modulates adjectives and the strength of the post-processing. Keep the prompts in versioned constants, since changes alter results and cache keys.
-
-## Video: cost and temporal consistency
-
-A video is hundreds to thousands of frames. Per-frame API calls are slow, expensive, and flicker, because independent generations aren't consistent.
-
-Strategy (default):
-
-1. **Select keyframes** by scene-change detection (`auto`) or a fixed interval, capped by `--max-frames`.
-2. **Enhance keyframes** via the backend (cached).
-3. **Propagate** to in-between frames. Options, in order of implementation:
-   - a. *Style transfer by colour/tone mapping:* fit a per-scene tone curve (and local contrast gain) from original keyframe → enhanced keyframe and apply it to the other frames. Cheap, flicker-free, but only handles global changes.
-   - b. *Optical-flow warping* of the enhanced keyframe's residual onto neighbouring frames, with occlusion-aware blending.
-   - c. *Full per-frame enhancement* (`--keyframe-every 0`), allowed only with an explicit flag and a visible cost estimate.
-4. **Temporal smoothing** on the output (an EMA on the residual) to suppress residual flicker.
-
-Use a fixed `--seed` for every call within a run.
+(The "video 1" wording applies to the 3.1 endpoint. Video Edit takes the clip as a parameter, so the wording is adapted.) Severity modulates adjectives and the strength of the post-processing. Keep prompts in versioned constants, since changes alter results and cache keys.
 
 ## Evaluation
 
@@ -44,12 +47,12 @@ Run the enhanced output through the same condition's `simulate` filter (`vfvi co
 
 - Edge strength / sharpness (e.g. Laplacian variance) enhanced vs. original.
 - Michelson / RMS contrast.
-- Content fidelity: SSIM or LPIPS between the original and the enhanced image (should stay above a threshold), plus OCR-text equality on frames with text.
-- Temporal stability: mean frame-to-frame difference of the residual.
+- Content fidelity: SSIM or LPIPS between original and enhanced (should stay above a threshold), plus OCR-text equality on frames with text.
+- Temporal stability: mean frame-to-frame difference of the residual, and the jump at segment boundaries.
 
 Human review by people with the conditions (or clinicians) is the real test, so record the findings in `docs/roadmap.md`.
 
 ## Failure handling
 
-- Moderation or refusal responses: fall back to post-processing only for that frame and record it in the report.
+- Moderation (`Request Moderated`, `Content Moderated`): fall back to post-processing only for that segment and record it in the report.
 - Partial runs: the cache lets a re-run resume without re-paying.

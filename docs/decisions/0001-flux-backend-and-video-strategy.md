@@ -1,21 +1,33 @@
 # 0001: FLUX backend and video strategy
 
-- Status: proposed
+- Status: accepted (revised 2026-12-22)
 - Date: 2026-12-22
 
 ## Context
 
-The brief asks for "Flux 3.1 video/image" to style video and images for specific visual impairments. At the time of writing, BFL's public API documents FLUX.2 and FLUX.1 **image** generation and editing models. No FLUX video model and no "3.1" version is documented. This claim needs to be re-verified against https://docs.bfl.ai before implementation.
+The brief asks for FLUX 3.1 video/image to restyle media for specific visual impairments.
+
+An earlier draft of this ADR wrongly claimed that no FLUX video model exists. The BFL docs (https://docs.bfl.ai/flux_3_1/flux31_video_overview) describe **FLUX 3.1 Video**:
+
+- one endpoint, `POST https://api.bfl.ai/v1/flux-3.1-video`, which handles text-to-video, image-to-video (`start_frame`), and **video editing** (a clip passed in `references`)
+- output is always MP4 at 24 fps with synchronized audio
+- `duration` is 5–20 s per request; a reference video uses at most its first 20 s and is ≤ 50 MB
+
+There is also a dedicated **FLUX Video Edit** tool (`POST /v1/flux-tools/video-edit-v1`), which takes a clip of up to 15 s and a prompt, keeps the source's length, framing and audio, and downscales anything above 720p. For stills there are FLUX 3 Image / Klein and FLUX.2.
 
 ## Decision
 
-- Treat video as a sequence of frames. Enhancement runs through an `EnhancementBackend` interface, with a BFL FLUX.2 image-edit implementation as the default (`flux-2-pro`).
-- Apply the model to **keyframes only** and propagate the result to the other frames with deterministic methods (tone-curve transfer, optical flow), to control cost and flicker (`docs/enhancement.md`).
-- Keep the backend swappable, so a genuine video model, a local FLUX.2 [dev], or a different provider can be added without touching the pipeline.
-- Keep static simulation entirely independent of the backend.
+- Make the **video-native path the default**: `enhance` cuts the input into segments of ≤ 15 s (≤ 20 s for the 3.1 endpoint), sends each segment as a video edit, and concatenates the results. This keeps motion and audio coherent inside a segment and avoids per-frame flicker.
+- Default backend: **FLUX Video Edit** (`flux-tools/video-edit-v1`), because it preserves source structure, length, and audio. Alternative: **FLUX 3.1 Video** with the segment as a `"video"` reference, which allows extra image/audio references. Both sit behind `EnhancementBackend`.
+- Images use an image-edit model (FLUX 3 Image / FLUX.2) behind the same interface.
+- Keep the keyframe plus propagation approach from `docs/enhancement.md` as a **fallback** for image-only backends and as a cheap preview mode.
+- Static simulation stays independent of any backend.
 
 ## Consequences
 
-- Positive: works today, bounded cost, deterministic fallback, and testable offline with a fake backend.
-- Negative: temporal consistency is approximate, since scenes with fast motion or many cuts need more keyframes (more cost), and propagation can show artefacts.
-- If a FLUX video model is confirmed, add a backend implementation, keep keyframe mode as the cheap option, and update this ADR with a status of "superseded".
+- Positive: temporally consistent output from the model, the audio is kept, and the pipeline is simple (segment, edit, stitch).
+- Negative:
+  - Output is limited to 24 fps and 720p for Video Edit. A later upscale (FLUX Video Upscale) or resampling to the source frame rate may be needed.
+  - Consistency *between* segments is not guaranteed. Mitigations: cut segments at scene changes and reuse the same prompt and `seed` where the endpoint accepts one. (Video Edit rejects `seed`.)
+  - Cost scales with video length (priced per second of output), so `--dry-run` and `--max-seconds` are mandatory safety features.
+- Verify the exact request fields against the live docs before implementing, because they are still evolving.

@@ -9,13 +9,13 @@ input (video|image)
 [1 probe]      ffprobe → MediaInfo (fps, size, duration, audio streams)
    │
    ▼
-[2 decode]     ffmpeg → frames (lazy iterator, never whole video in RAM)
+[2 decode]     ffmpeg → frames (lazy iterator, never whole video in RAM); for enhance, segment files
    │
    ├── mode=simulate ─► [3a simulate]  Condition.simulate(frame, params) → frame
    │
-   └── mode=enhance  ─► [3b select]    keyframe/scene selection (cost control)
-                         [4b enhance]   EnhancementBackend.enhance(frame, prompt) → frame
-                         [5b propagate] temporal consistency for non-keyframes
+   └── mode=enhance  ─► [3b segment]   split at scene cuts into ≤15 s clips (cost + API limits)
+                         [4b enhance]   EnhancementBackend.enhance_clip(clip, prompt) → clip
+                         [5b stitch]    concat segments, restore audio, optional upscale
    │
    ▼
 [6 encode]     ffmpeg → output video, original audio re-muxed
@@ -47,7 +47,8 @@ enhancement/
   flux_bfl.py   BFL API client (async polling)
   fake.py       deterministic test backend
   prompts.py    prompt builders per condition
-  temporal.py   keyframe selection + propagation (optical flow / blending)
+  segments.py   scene-aware segmentation and stitching
+  temporal.py   keyframe fallback: selection + propagation (optical flow / tone curve)
   cache.py      content-hash cache of API results
 ```
 
@@ -64,8 +65,9 @@ class Condition(Protocol):
 
 ```python
 class EnhancementBackend(Protocol):
-    def enhance(self, frame: np.ndarray, prompt: str, *, seed: int | None) -> np.ndarray: ...
-    def estimate_cost(self, n_frames: int, size: tuple[int, int]) -> Cost: ...
+    def enhance_clip(self, clip: Path, prompt: str, *, out: Path) -> Path: ...      # video-native
+    def enhance_image(self, image: np.ndarray, prompt: str) -> np.ndarray: ...     # stills / fallback
+    def estimate_cost(self, seconds: float, resolution: str) -> Cost: ...
 ```
 
 - `severity` is a float in `[0, 1]`; each condition documents what 0 and 1 mean.
@@ -76,7 +78,7 @@ class EnhancementBackend(Protocol):
 
 1. **Conditions are plugins.** Adding one means adding a file in `conditions/` and registering it. No change to `pipeline.py` or the CLI (the CLI choices come from the registry).
 2. **Streaming.** Frames flow through generators; memory stays bounded.
-3. **Cost-aware.** Enhancement operates on keyframes by default; see `docs/enhancement.md`.
+3. **Cost-aware.** Billing is per second of output video; `--dry-run` and `--max-seconds` are mandatory. See `docs/enhancement.md`.
 4. **Cache everything paid.** Key: hash(frame bytes, prompt, model, params, seed).
 5. **Reproducible.** Every run writes a report containing everything needed to reproduce it.
 

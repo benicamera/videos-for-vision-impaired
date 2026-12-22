@@ -16,7 +16,7 @@ Resolve these with the owner before or during the milestone named.
 
 | # | Question | Needed by |
 |---|---|---|
-| 1 | "Flux 3.1 video/image": is a specific model or provider meant? No FLUX video model or 3.1 is known to be publicly available, so the current plan is FLUX.2 images applied per keyframe. | M3 |
+| 1 | FLUX Video Edit (≤ 15 s, 720p out, no seed) vs FLUX 3.1 Video (≤ 20 s, references) as the default backend: which fits the quality bar? Needs a trial on real clips. | M3 |
 | 2 | Is real-time or near-real-time processing a goal, or is offline batch fine? | M4 |
 | 3 | Who is the target viewer: the impaired person directly (an accessibility player), or content creators who preview their material? | M2 |
 | 4 | Is there a budget cap per video? It drives the default of `--max-frames`. | M3 |

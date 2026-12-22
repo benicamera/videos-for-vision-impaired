@@ -29,12 +29,13 @@ Restyle with FLUX for the given condition.
 |---|---|---|
 | `-c/--condition` | required | as above |
 | `-s/--severity` | `0.5` | tunes prompt and post-processing |
-| `--model` | `flux-2-pro` | BFL model id (see `docs/flux-integration.md`) |
-| `--keyframe-every` | `auto` | `auto` (scene-based) or N seconds |
-| `--max-frames` | `60` | hard cap on paid API calls per run |
-| `--dry-run` | off | print frame count and cost estimate, call nothing |
+| `--model` | `video-edit` | `video-edit` (FLUX Video Edit) \| `flux-3.1-video` for video; image model for stills (see `docs/flux-integration.md`) |
+| `--segment-seconds` | `auto` | max segment length (scene-aware, ≤ 15 s) |
+| `--max-seconds` | `60` | hard cap on seconds of video sent to the paid API per run |
+| `--mode` | `full` | `full` (video-native) \| `preview` (keyframe fallback, cheaper) |
+| `--upscale` | off | run FLUX Video Upscale on the result (output of video edit is ≤ 720p) |
+| `--dry-run` | off | print segment count, seconds and cost estimate, call nothing |
 | `--backend` | `bfl` | `bfl` \| `fake` (fake is for tests/demo) |
-| `--seed` | `0` | passed to the model for reproducibility |
 | `--prompt-extra` | none | appended to the generated prompt |
 | `--no-cache` | off | ignore the on-disk cache |
 | `-o/--output` | `<input>_enh.<ext>` | output path |

@@ -6,7 +6,7 @@ Instructions for AI coding agents working in this repo. Humans: see `README.md`.
 
 A Python CLI / data pipeline that takes an input video (or image) and does one of two things for a given visual impairment (currently **macular degeneration** and **cataract**):
 
-1. **enhance** – restyle/re-render the media with FLUX (BFL API) so it is easier to see for a person with that condition.
+1. **enhance** – restyle/re-render the media with FLUX 3.1 Video / FLUX Video Edit (BFL API; image models for stills) so it is easier to see for a person with that condition.
 2. **simulate** – apply deterministic, static (non-AI) filters that approximate what a person with that condition sees.
 
 Simulation also serves as the evaluation baseline for enhancement.
@@ -43,10 +43,10 @@ Keep docs and code in sync: a change to behaviour updates the matching doc in th
 
 1. **Never call the real BFL API in tests.** Use a fake/recorded backend. Real calls cost money and are nondeterministic.
 2. **Never commit secrets.** API key comes from `BFL_API_KEY` env var only. Never log it.
-3. **FLUX has no negative prompts.** Describe what you want, not what to avoid (see `docs/flux-integration.md`).
+3. **FLUX has no negative prompts.** Describe what you want and what must stay unchanged, not what to avoid (see `docs/flux-integration.md`).
 4. **Simulation must be deterministic and AI-free.** Same input + params ⇒ identical output. No network, no randomness without a seed.
 5. **Conditions are plugins with parameters, not hard-coded branches.** Adding a condition must not require edits to pipeline core (see `docs/architecture.md`).
-6. **Cost safety.** Any command that would trigger paid API calls must support `--dry-run` and print an estimate first; never process a whole video via API by default without a frame-sampling/keyframe strategy.
+6. **Cost safety.** Video is billed per second of output. Any command that would trigger paid API calls must support `--dry-run` (segment count, seconds, estimated cost) and honour `--max-seconds`. Never hard-code prices.
 7. **Don't overclaim medically.** Simulations are approximations, not diagnostic tools. Keep disclaimers from `docs/conditions.md` in user-facing output/docs.
 8. Large media files are never committed; use `data/` (gitignored) and tiny synthetic fixtures under `tests/fixtures/`.
 
@@ -58,6 +58,6 @@ Keep docs and code in sync: a change to behaviour updates the matching doc in th
 - New architectural decision ⇒ add `docs/decisions/NNNN-title.md`.
 - Don't add dependencies without noting why in the PR/commit.
 
-## Known caveat (important)
+## FLUX video model
 
-The brief says "Flux 3.1 video/image". As of writing, BFL's public API offers FLUX.2 / FLUX.1 **image** models; no FLUX video model or "3.1" version is documented. The design therefore treats video as a sequence of frames behind a swappable `EnhancementBackend` interface. See `docs/decisions/0001-flux-backend-and-video-strategy.md`. Verify against current BFL docs before implementing, and update that ADR.
+FLUX 3.1 Video exists (https://docs.bfl.ai/flux_3_1/flux31_video_overview): MP4 at 24 fps with audio, 5-20 s per request, video editing via `references`. A dedicated FLUX Video Edit tool takes clips of up to 15 s. Long videos are therefore **segmented, edited per segment, and stitched**. See `docs/decisions/0001-flux-backend-and-video-strategy.md` and `docs/flux-integration.md`. Any BFL doc page can be fetched as Markdown by appending `.md`; the index is at https://docs.bfl.ai/llms.txt. Re-verify request fields there before implementing, since they change.
