@@ -1,5 +1,6 @@
 """Cataract: a clouded lens that scatters light."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Self
 
@@ -75,12 +76,14 @@ class Cataract:
         red, green, blue = lens.gain
         return to_srgb(tint(x, (1 / red, 1 / green, 1 / blue)))
 
-    def enhancement_prompt(self, severity: float) -> str:
-        return (
-            f"Apply a {strength(severity)} visibility restyle to the whole scene. "
-            "Raise the local contrast and make every edge crisp and well defined. "
-            "Render blues and greens clear and saturated, and whites neutral. "
-            "Tone down glare and bright highlights so that the detail inside them is visible. "
-            "Lift the shadows so that dark areas are easy to read. "
-            f"{KEEP_THE_REST}"
-        )
+    def enhancement_prompts(self, severity: float) -> Mapping[str, str]:
+        return {
+            "photo": (
+                f"Apply a {strength(severity)} visibility restyle to the whole scene. "
+                "Raise the local contrast and make every edge crisp and well defined. "
+                "Render blues and greens clear and saturated, and whites neutral. "
+                "Tone down glare and bright highlights so that the detail inside them is visible. "
+                "Lift the shadows so that dark areas are easy to read. "
+                f"{KEEP_THE_REST}"
+            )
+        }

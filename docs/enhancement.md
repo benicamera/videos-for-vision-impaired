@@ -57,23 +57,32 @@ Images go through FLUX 3.1 Image with the same prompts (`FluxBackend.enhance_ima
 
 ## Prompts
 
-Implemented. Each condition builds its own prompt in `enhancement_prompt(severity)`, in its file under `conditions/`. No command uses the prompts yet. `docs/flux-integration.md` shows how to use them from Python.
+Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Every condition has `photo`. No command uses the prompts yet. `docs/flux-integration.md` shows how to use them from Python.
 
 - **What changes.** The prompt names visual properties, such as edges, contrast, and hues. It does not name the disease.
-- **What stays.** Every prompt ends with the same sentence, `KEEP_THE_REST` in `conditions/base.py`. It covers people, faces, objects, on-screen text, framing, motion, and timing.
+- **What stays.** Every prompt of a condition ends with the same sentence, `KEEP_THE_REST` in `conditions/base.py`. It covers people, faces, objects, on-screen text, framing, motion, and timing.
 - **Severity.** `strength(severity)` picks one of three words: subtle, moderate, or strong. Severity 0 gives the subtle prompt.
 - **Wording.** Phrasing is positive only, because FLUX has no negative prompts. The same text serves stills and clips, so it never says "video 1" or "image 1". The FLUX 3.1 Video endpoint would need that wording.
 
-| Condition | What the prompt asks for |
-|---|---|
-| Cataract | local contrast, crisp edges, clear blues and greens against the yellow tint, toned-down highlights, lifted shadows |
-| Macular degeneration | a realistic photo with crisp edges, brighter subjects on a darker background, calmer background texture, richer colours |
+| Condition | Look | What the prompt asks for |
+|---|---|---|
+| Cataract | `photo` | local contrast, crisp edges, clear blues and greens against the yellow tint, toned-down highlights, lifted shadows |
+| Macular degeneration | `photo` | a realistic photo with crisp edges, brighter subjects on a darker background, calmer background texture, richer colours |
+| Macular degeneration | `outline` | bold outlines, thicker lines, large simple shapes, smooth surfaces, light and dark separation, richer colours |
+
+### Removing distractions
+
+`FOCUS_PROMPT` in `enhancement/prompts.py` does not depend on a condition or a severity. It removes clutter, bystanders, and background objects that are unrelated to the main action, and calms the rest of the background.
+
+It is the one exception to the faithfulness goal above, because it takes content out of the picture. FLUX decides what the main action is, so it can remove something that matters, such as a hazard or a person. Compare each result with the source. The prompt has not been tried on the real API yet.
+
+### Trial results
 
 Trial, 2026-12-22: one still (`examples/rocket.jpg`), one FLUX 3.1 Image edit per prompt version, at severity 1. Clips and faces are untested.
 
 - **Cataract:** the glare around the lamps is gone, the sky and towers are clearer, and the layout is unchanged.
-- **Macular degeneration, first version:** it asked for bold outlines, large simple shapes, and smooth surfaces. The photo turned into a cartoon.
-- **Macular degeneration, current version:** the result stays a photo. The rocket is brighter on a darker sky and stands out more in the simulated view. The sky is darker overall, and the lamp glare remains.
+- **Macular degeneration, `outline`:** the outlines are bold and the layout is unchanged, but the photo turned into a cartoon.
+- **Macular degeneration, `photo`:** the result stays a photo. The rocket is brighter on a darker sky and stands out more in the simulated view. The sky is darker overall, and the lamp glare remains.
 
 A change to a prompt changes the results, and later the cache keys.
 

@@ -41,6 +41,7 @@ simulation/
   filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush, the inverses of blur and glare, desaturation, radial mask, blend, warp
 enhancement/
   flux_bfl.py   FluxBackend, the BFL API client (submit, poll, download)
+  prompts.py    FOCUS_PROMPT, which does not depend on a condition
   backend.py    planned: EnhancementBackend protocol
   fake.py       planned: deterministic test backend
   segments.py   planned: scene-aware segmentation and stitching
@@ -57,7 +58,7 @@ class Condition(Protocol):
     disclaimer: str
 
     def simulate(self, frame: Frame, severity: float) -> Frame: ...
-    def enhancement_prompt(self, severity: float) -> str: ...  # for FLUX
+    def enhancement_prompts(self, severity: float) -> Mapping[str, str]: ...  # for FLUX, by look
 
 
 class EnhanceableCondition(Condition, Protocol):  # cataract only so far
@@ -69,7 +70,7 @@ class FluxBackend:  # every call is paid
     def enhance_clip(self, clip: Path, prompt: str, *, out: Path) -> Path: ...
 ```
 
-Each condition owns its prompt, so that adding a condition needs no edit in `enhancement/`.
+Each condition owns its prompts, so that adding a condition needs no edit in `enhancement/`.
 
 Planned additions, each made when the first caller needs it: a `seed` for `simulate` (the AMD distortion uses a constant seed until then), a fixation point for `simulate` (now the frame centre), `enhancement_params(severity)`, and a protocol that `FluxBackend` and the fake backend share:
 

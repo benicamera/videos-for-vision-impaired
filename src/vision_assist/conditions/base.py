@@ -1,5 +1,6 @@
 """The interfaces that conditions implement, and what conditions share."""
 
+from collections.abc import Mapping
 from typing import Protocol, runtime_checkable
 
 from vision_assist.frames import Frame
@@ -14,7 +15,7 @@ KEEP_THE_REST = (
     "Keep everything else exactly as in the source: the people, their faces, the objects, "
     "the wording of on-screen text, the framing, the motion, and the timing."
 )
-"""The end of every enhancement prompt. FLUX has no negative prompts, so it says what stays."""
+"""The end of every prompt of a condition. FLUX has no negative prompts, so it says what stays."""
 
 
 class Condition(Protocol):
@@ -26,8 +27,8 @@ class Condition(Protocol):
         """Return a new frame as seen at `severity`, from 0 (unchanged) to 1 (strongest)."""
         ...
 
-    def enhancement_prompt(self, severity: float) -> str:
-        """Return the FLUX edit prompt that offsets this condition, for stills and clips alike."""
+    def enhancement_prompts(self, severity: float) -> Mapping[str, str]:
+        """Return the FLUX edit prompts that offset this condition, by the name of their look."""
         ...
 
 

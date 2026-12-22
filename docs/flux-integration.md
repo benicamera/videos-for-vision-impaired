@@ -62,12 +62,15 @@ from vision_assist.conditions.registry import CONDITIONS
 from vision_assist.core.media import read_image, write_image
 from vision_assist.enhancement.flux_bfl import FluxBackend
 
-prompt = CONDITIONS["macular-degeneration"].enhancement_prompt(severity=0.6)
+prompts = CONDITIONS["macular-degeneration"].enhancement_prompts(severity=0.6)
+prompt = prompts["photo"]  # or prompts["outline"]
 
 with FluxBackend() as flux:  # reads BFL_API_KEY
     write_image(Path("out.png"), flux.enhance_image(read_image(Path("photo.jpg")), prompt))
     flux.enhance_clip(Path("clip.mp4"), prompt, out=Path("out.mp4"))
 ```
+
+To remove distractions instead, pass `FOCUS_PROMPT` from `vision_assist.enhancement.prompts`.
 
 `FluxBackend` logs each task id and its cost in credits at INFO level, under `vision_assist`. Do not turn on INFO logs for `httpx`. That library logs every URL, and the signed download URL is one of them.
 

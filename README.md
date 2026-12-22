@@ -14,7 +14,7 @@ Supported conditions (initially):
 | Macular degeneration (central scotoma, distortion, lost contrast) | images and video | planned |
 | Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video, classic filters only |
 
-> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. Enhancement for macular degeneration and FLUX enhancement are planned as commands. A [Python client for FLUX](docs/flux-integration.md#use-from-python) with one prompt per condition already exists.
+> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. Enhancement for macular degeneration and FLUX enhancement are planned as commands. A [Python client for FLUX](docs/flux-integration.md#use-from-python) with prompts for each condition, and one that removes distractions, already exists.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
