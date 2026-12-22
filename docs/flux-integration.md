@@ -63,7 +63,7 @@ from vision_assist.core.media import read_image, write_image
 from vision_assist.enhancement.flux_bfl import FluxBackend
 
 prompts = CONDITIONS["macular-degeneration"].enhancement_prompts(severity=0.6)
-prompt = prompts["photo"]  # or prompts["outline"]
+prompt = prompts["outline"]
 
 with FluxBackend() as flux:  # reads BFL_API_KEY
     write_image(Path("out.png"), flux.enhance_image(read_image(Path("photo.jpg")), prompt))

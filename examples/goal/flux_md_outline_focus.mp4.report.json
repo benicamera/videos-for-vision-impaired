@@ -1,0 +1,12 @@
+{
+  "input": "original.mp4",
+  "output": "flux_md_outline_focus.mp4",
+  "condition": "macular-degeneration",
+  "severity": 1.0,
+  "tool_version": "0.1.0",
+  "disclaimer": "Simulations are approximations for awareness and design purposes. Real experience varies widely between individuals and is not captured by a single slider. This tool is not a medical device and must not be used for diagnosis.",
+  "backend": "bfl",
+  "look": "outline",
+  "focus": true,
+  "prompt": "Focus the scene on its main action. Remove clutter, bystanders, and background objects that are unrelated to the main action, and fill the space they leave with a plain, calm continuation of the background. Soften the remaining background so that the main action stands out clearly. Apply a strong visibility restyle to the whole scene. Draw bold outlines around people and objects, and make thin lines thicker. Render the scene in large, simple shapes, with smooth surfaces in place of fine texture. Separate each subject from its background with a clear step between light and dark. Make the colours richer. Keep everything else about the main action exactly as in the source: its people, their faces, its objects, the wording of on-screen text, the framing, the motion, and the timing."
+}

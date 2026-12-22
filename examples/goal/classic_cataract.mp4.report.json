@@ -1,0 +1,9 @@
+{
+  "input": "original.mp4",
+  "output": "classic_cataract.mp4",
+  "condition": "cataract",
+  "severity": 0.6,
+  "tool_version": "0.1.0",
+  "disclaimer": "Simulations are approximations for awareness and design purposes. Real experience varies widely between individuals and is not captured by a single slider. This tool is not a medical device and must not be used for diagnosis.",
+  "backend": "classic"
+}

@@ -57,7 +57,7 @@ Images go through FLUX 3.1 Image with the same prompts (`FluxBackend.enhance_ima
 
 ## Prompts
 
-Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Every condition has `photo`. `vfvi enhance --backend bfl --look photo` uses them, and `--focus` adds the removal of distractions and a zoom on the action. `docs/flux-integration.md` shows how to use them from Python.
+Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Cataract has `photo` and macular degeneration has `outline`. `vfvi enhance --backend bfl` uses the first look of a condition unless `--look` names another, and `--focus` adds the removal of distractions and a zoom on the action. `docs/flux-integration.md` shows how to use them from Python.
 
 - **What changes.** The prompt names visual properties, such as edges, contrast, and hues. It does not name the disease.
 - **What stays.** Every prompt of a condition ends with the same sentence, which `edit_prompt` in `enhancement/prompts.py` adds. It covers people, faces, objects, on-screen text, framing, motion, and timing. With `focus`, it covers the main action only and leaves out the framing.
@@ -67,7 +67,6 @@ Implemented. Each condition builds its own prompts in `enhancement_prompts(sever
 | Condition | Look | What the prompt asks for |
 |---|---|---|
 | Cataract | `photo` | local contrast, crisp edges, clear blues and greens against the yellow tint, toned-down highlights, lifted shadows |
-| Macular degeneration | `photo` | a realistic photo with crisp edges, brighter subjects on a darker background, calmer background texture, richer colours |
 | Macular degeneration | `outline` | bold outlines, thicker lines, large simple shapes, smooth surfaces, light and dark separation, richer colours |
 
 ### Focus: removing distractions and zooming in
@@ -80,29 +79,21 @@ Focus is the one exception to the faithfulness goal above: it takes content out 
 
 ### Trial results
 
-Trial of the condition prompts, 2026-12-22: one still (`examples/rocket.jpg`), one FLUX 3.1 Image edit per prompt version, at severity 1. Faces are untested.
+Trial of the condition prompts, 2026-12-22: one still (`examples/rocket.jpg`), one FLUX 3.1 Image edit per prompt, at severity 1. Faces are untested.
 
 - **Cataract:** the glare around the lamps is gone, the sky and towers are clearer, and the layout is unchanged.
 - **Macular degeneration, `outline`:** the outlines are bold and the layout is unchanged, but the photo turned into a cartoon.
-- **Macular degeneration, `photo`:** the result stays a photo. The rocket is brighter on a darker sky and stands out more in the simulated view. The sky is darker overall, and the lamp glare remains.
 
 The focus trials below used the prompts from before the zoom was added. The zoom is untested on the real API.
 
 Trial of `FOCUS_PROMPT`, same day: one edit of COCO val2017 image 171382, a skateboarder on a busy street. The skateboarder and the board look unchanged. All pedestrians, taxis, signs, and traffic lights are gone, and so are the buildings: a plain grey background replaced the street. The viewer can no longer tell where the scene takes place.
 
-Trial of the combined prompts (`focus=True`), same day, same photo, one edit each at severity 1. All three removed the pedestrians and taxis and kept the skateboarder. The background differed, although the wording about it is the same:
+Trial of the combined prompts (`focus=True`), same day, same photo, one edit each at severity 1. Both removed the pedestrians and taxis and kept the skateboarder. The background differed, although the wording about it is the same:
 
 - **Cataract, `photo`:** the buildings are gone, and FLUX invented a blue sky and a horizon.
-- **Macular degeneration, `photo`:** the real buildings stayed, slightly blurred. The street is empty.
 - **Macular degeneration, `outline`:** the real buildings stayed, blurred. Only the skateboarder and the board have outlines, and they still look like a photo. FLUX invented road markings.
 
-Trial of a clip, same day: one FLUX Video Edit run of the macular degeneration `photo` prompt on `examples/warehouse.mp4` (3 s, a worker walking away from the camera), at severity 1. It took 21 s.
-
-- **Faithful:** in the frames checked, the worker, the walk, the camera, the floor markings, and the background match the source. There is no sign of flicker: the left edge of the background changes less from frame to frame than in the source.
-- **Weak effect:** the floor is darker (mean brightness 86 instead of 99), but the overall contrast is the same and the worker barely stands out more. In the simulated view the two clips look almost alike. The bright vest already stood out in the source, so a clip with a low-contrast subject would be a better test.
-- **Size:** 1248x704 and 73 frames, from 1280x720 and 72 frames.
-
-Trial of `outline` on the same clip, same day, one run at severity 1:
+Trial of `outline` on a clip, same day: one FLUX Video Edit run on `examples/warehouse.mp4` (3 s, a worker walking away from the camera), at severity 1:
 
 - **Strong effect:** the whole clip became a drawing with thick black outlines and flat colours. In the simulated view, the outlines of the worker and the floor lines stay easier to follow than in the source.
 - **Steady:** the walk, the camera, and the layout match the source, and the outlines hold their place in consecutive frames.
@@ -114,7 +105,13 @@ Trial of the cataract prompt on the same clip, same day, one run at severity 1, 
 - **Moderate effect:** the vest and the red floor lines stand out more. RMS contrast rises from 37 to 42, but the picture gets darker (mean brightness 85 instead of 99) and dark corners lose detail.
 - **Weaker than the classic filter in the simulated view** (severity 1): RMS contrast is 17.3 for the source, 18.5 for FLUX, and 29.3 for the classic filter. The classic filter is built to undo this simulation, so the comparison favours it. Without the simulation it looks harsh and noisy, and FLUX looks natural.
 
-`focus=True` and longer clips are untested on video.
+Trial of both prompts, with and without `focus`, on a second clip (`examples/goal/original.mp4`, 5 s, a penalty kick seen from the stands, 854x480), same day, one run each at severity 1. Only single frames were checked, not playback.
+
+- **Without `focus`:** cataract changes little. `outline` is strong but turns yellow shirts light blue and the referee and goalkeeper red.
+- **Cataract with `focus`:** the crowd and adverts are replaced by grass, and the on-screen logo fades.
+- **`outline` with `focus`:** the crowd and adverts are gone, shirt colours stay, and the players have dark edges. The clearest result of the four.
+
+Longer clips are untested.
 
 A change to a prompt changes the results, and later the cache keys.
 

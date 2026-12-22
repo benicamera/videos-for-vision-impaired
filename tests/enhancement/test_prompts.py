@@ -28,13 +28,9 @@ def test_every_condition_look_and_strength_has_its_own_prompt() -> None:
     assert len(set(PROMPTS.values())) == len(PROMPTS)
 
 
-@pytest.mark.parametrize("condition", CONDITIONS.values(), ids=CONDITIONS.keys())
-def test_every_condition_has_a_photo_look(condition: Condition) -> None:
-    assert "photo" in condition.enhancement_prompts(0.5)
-
-
-def test_macular_degeneration_also_has_an_outline_look() -> None:
-    assert set(CONDITIONS["macular-degeneration"].enhancement_prompts(0.5)) == {"photo", "outline"}
+def test_each_condition_has_its_looks() -> None:
+    looks = {name: list(c.enhancement_prompts(0.5)) for name, c in CONDITIONS.items()}
+    assert looks == {"cataract": ["photo"], "macular-degeneration": ["outline"]}
 
 
 @pytest.mark.parametrize("condition", CONDITIONS.values(), ids=CONDITIONS.keys())
