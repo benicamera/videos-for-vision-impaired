@@ -1,8 +1,9 @@
 """The `vfvi` command line."""
 
 import sys
-from collections.abc import Callable, Iterable
-from contextlib import closing
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import closing, contextmanager
+from enum import StrEnum
 from importlib.metadata import version
 from pathlib import Path
 from typing import Annotated, Any
@@ -14,8 +15,16 @@ from vision_assist.conditions.registry import CONDITIONS
 from vision_assist.core.errors import UserError, VisionAssistError
 from vision_assist.core.media import IMAGE_SUFFIXES, read_image, write_image
 from vision_assist.core.pipeline import map_frames
-from vision_assist.core.report import EnhancementReport, RunReport, write_report
+from vision_assist.core.report import EnhancementReport, FluxReport, RunReport, write_report
 from vision_assist.core.video import VIDEO_SUFFIXES, probe_video, read_frames, write_video
+from vision_assist.enhancement.flux_bfl import FluxBackend
+from vision_assist.enhancement.flux_run import (
+    check_clip,
+    check_writable,
+    describe_cost,
+    edit_clip,
+    edit_image,
+)
 from vision_assist.frames import Frame
 
 _SUFFIXES = ", ".join(IMAGE_SUFFIXES + VIDEO_SUFFIXES)
@@ -61,28 +70,88 @@ def simulate(
     )
 
 
+class Backend(StrEnum):
+    classic = "classic"
+    bfl = "bfl"
+
+
 @app.command()
 def enhance(
     input_path: InputPath,
-    condition_name: Annotated[str, _condition_option(_ENHANCEABLE)],
+    condition_name: Annotated[str, _condition_option(CONDITIONS)],
     severity: Severity = 0.5,
     output_path: Annotated[Path | None, _output_option("_enh")] = None,
+    backend: Annotated[
+        Backend, typer.Option(help="classic: free filters. bfl: FLUX, which costs money.")
+    ] = Backend.classic,
+    look: Annotated[
+        str, typer.Option(help="bfl only: photo, or outline for macular-degeneration.")
+    ] = "photo",
+    focus: Annotated[
+        bool, typer.Option("--focus", help="bfl only: also remove distractions.")
+    ] = False,
+    dry_run: Annotated[
+        bool, typer.Option("--dry-run", help="bfl only: show what would be paid for, then stop.")
+    ] = False,
+    max_seconds: Annotated[
+        float, typer.Option(min=0, help="bfl only: refuse a longer video.")
+    ] = 60,
+    rate: Annotated[
+        float | None,
+        typer.Option(min=0, help="For --dry-run: credits per image, or per second of video."),
+    ] = None,
 ) -> None:
-    """Apply a condition's inverse filters to an image or video. Deterministic, no network."""
-    _run(
-        _enhancement_of,
-        EnhancementReport,
-        input_path,
-        condition_name,
-        severity,
-        output_path,
-        default_suffix="_enh",
-    )
+    """Offset a condition in an image or video, with free filters or with FLUX (paid)."""
+    if backend is Backend.classic:
+        with _exit_on_error():
+            if focus or dry_run or look != "photo":
+                raise UserError("--look, --focus, and --dry-run need --backend bfl")
+        _run(
+            _enhancement_of,
+            EnhancementReport,
+            input_path,
+            condition_name,
+            severity,
+            output_path,
+            default_suffix="_enh",
+        )
+        return
+    with _exit_on_error():
+        condition = _parse_condition(condition_name)
+        _check_severity(severity)
+        output = _resolve_output(input_path, output_path, "_enh")
+        prompts = condition.enhancement_prompts(severity, focus=focus)
+        if look not in prompts:
+            raise UserError(
+                f"{condition.name} has no look '{look}' (choose from: {', '.join(prompts)})"
+            )
+        clip, seconds = (
+            check_clip(input_path, max_seconds) if _is_video(input_path) else (None, None)
+        )
+        if dry_run:
+            typer.echo(describe_cost(seconds, rate))
+            return
+        check_writable(output)
+        with FluxBackend() as flux:
+            typer.echo("Sending to FLUX. This costs money and can take minutes.", err=True)
+            if clip:
+                edit_clip(flux, clip, prompts[look], output)
+            else:
+                edit_image(flux, input_path, prompts[look], output)
+        write_report(
+            FluxReport(
+                **_report_fields(input_path, output, condition, severity),
+                look=look,
+                focus=focus,
+                prompt=prompts[look],
+            )
+        )
+        typer.echo(output)
 
 
 @app.command()
 def conditions() -> None:
-    """List the conditions that `simulate` accepts. `enhance` accepts only some of them."""
+    """List the conditions. The classic backend of `enhance` accepts only some of them."""
     for condition in CONDITIONS.values():
         typer.echo(f"{condition.name}: {condition.description}\n  {condition.disclaimer}")
 
@@ -96,7 +165,7 @@ def _run(
     output_path: Path | None,
     default_suffix: str,
 ) -> None:
-    try:
+    with _exit_on_error():
         condition = _parse_condition(condition_name)
         _check_severity(severity)
         output = _resolve_output(input_path, output_path, default_suffix)
@@ -105,26 +174,39 @@ def _run(
             _transform_video(input_path, output, lambda frame: transform(frame, severity))
         else:
             write_image(output, transform(read_image(input_path), severity))
-        write_report(
-            report_type(
-                input=input_path,
-                output=output,
-                condition=condition.name,
-                severity=severity,
-                tool_version=version("vision-assist"),
-                disclaimer=condition.disclaimer,
-            )
-        )
+        write_report(report_type(**_report_fields(input_path, output, condition, severity)))
+        typer.echo(output)
+
+
+@contextmanager
+def _exit_on_error() -> Iterator[None]:
+    try:
+        yield
     except VisionAssistError as error:
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(error.exit_code) from error
-    typer.echo(output)
+
+
+def _report_fields(
+    input_path: Path, output: Path, condition: Condition, severity: float
+) -> dict[str, Any]:
+    return {
+        "input": input_path,
+        "output": output,
+        "condition": condition.name,
+        "severity": severity,
+        "tool_version": version("vision-assist"),
+        "disclaimer": condition.disclaimer,
+    }
 
 
 def _enhancement_of(condition: Condition) -> Callable[[Frame, float], Frame]:
     if not isinstance(condition, EnhanceableCondition):
         supported = ", ".join(_ENHANCEABLE)
-        raise UserError(f"enhance does not support {condition.name} yet (choose from: {supported})")
+        raise UserError(
+            f"the classic backend does not support {condition.name} yet "
+            f"(use --backend bfl, or choose from: {supported})"
+        )
     return condition.enhance
 
 

@@ -1,0 +1,12 @@
+{
+  "input": "examples/warehouse.mp4",
+  "output": "examples/warehouse_enhanced_outline.mp4",
+  "condition": "macular-degeneration",
+  "severity": 1.0,
+  "tool_version": "0.1.0",
+  "disclaimer": "Simulations are approximations for awareness and design purposes. Real experience varies widely between individuals and is not captured by a single slider. This tool is not a medical device and must not be used for diagnosis.",
+  "backend": "bfl",
+  "look": "outline",
+  "focus": false,
+  "prompt": "Apply a strong visibility restyle to the whole scene. Draw bold outlines around people and objects, and make thin lines thicker. Render the scene in large, simple shapes, with smooth surfaces in place of fine texture. Separate each subject from its background with a clear step between light and dark. Make the colours richer. Keep everything else exactly as in the source: the people, their faces, the objects, the wording of on-screen text, the framing, the motion, and the timing."
+}

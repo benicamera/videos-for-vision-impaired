@@ -2,7 +2,7 @@
 
 Console script: `vfvi` (package `vision_assist`). Built with `typer`.
 
-**Implemented:** `vfvi simulate` and the classic `vfvi enhance` on images and video, and `vfvi conditions`. Anything marked *planned* does not exist yet.
+**Implemented:** `vfvi simulate` and `vfvi enhance` (classic filters or FLUX) on images and video, and `vfvi conditions`. Anything marked *planned* does not exist yet.
 
 ## Global options (planned)
 
@@ -39,33 +39,34 @@ A video output is H.264 (CRF 18, 8-bit, BT.709).
 
 ## `vfvi enhance INPUT`
 
-Counteract the given condition with classic filters. No network, deterministic, free. See `docs/enhancement.md` for the method.
+Counteract the given condition. The default is classic filters: no network, deterministic, free. `--backend bfl` uses FLUX instead, which costs money. See `docs/enhancement.md` for both methods.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `-c/--condition` | required | `cataract`. `macular-degeneration` has no enhancement yet and exits with code 2 |
-| `-s/--severity` | `0.5` | float 0–1: the severity to counteract |
+| `-c/--condition` | required | `cataract` or `macular-degeneration`. The classic filters support only `cataract` and exit with code 2 for the other |
+| `-s/--severity` | `0.5` | float 0–1: the severity to counteract. FLUX has three steps, and 0 is still a subtle, paid edit |
 | `-o/--output` | `<input>_enh.<ext>` | as above |
 
 The rules for file types, image output, and video output are the same as for `simulate`.
 
-### FLUX flags (planned)
-
-FLUX will restyle the media through the same command. `--severity` will then also tune the prompt.
+### FLUX
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--model` | `video-edit` | `video-edit` (FLUX Video Edit) \| `flux-3.1-video` for video; image model for stills (see `docs/flux-integration.md`) |
-| `--segment-seconds` | `auto` | max segment length (scene-aware, ≤ 15 s) |
-| `--max-seconds` | `60` | hard cap on seconds of video sent to the paid API per run |
-| `--mode` | `full` | `full` (video-native) \| `preview` (keyframe fallback, cheaper) |
-| `--upscale` | off | run FLUX Video Upscale on the result (output of video edit is ≤ 720p) |
-| `--dry-run` | off | print segment count, seconds and cost estimate, call nothing |
-| `--backend` | undecided, see `docs/roadmap.md` | `classic` \| `bfl` \| `fake` (fake is for tests/demo) |
-| `--prompt-extra` | none | appended to the generated prompt |
-| `--no-cache` | off | ignore the on-disk cache |
+| `--backend` | `classic` | `classic` \| `bfl`. **`bfl` is FLUX and costs money** |
+| `--look` | `photo` | which prompt of the condition to use. `macular-degeneration` also has `outline` |
+| `--focus` | off | also remove distractions. Compare the result with the source, because FLUX decides what a distraction is |
+| `--dry-run` | off | print the number of segments, the seconds, and the estimated cost. Sends nothing and needs no key |
+| `--rate` | none | credits per image, or per second of video, for the estimate of `--dry-run`. Prices are on https://docs.bfl.ai/quick_start/pricing |
+| `--max-seconds` | `60` | refuse a longer video. FLUX itself takes at most 15 s, and longer video is not split yet |
 
-The `bfl` backend reads `BFL_API_KEY` from the environment. If it is missing, exit 2.
+`--look`, `--focus`, and `--dry-run` exit with code 2 without `--backend bfl`.
+
+`BFL_API_KEY` must be set. If it is missing, the command exits with code 2. `BFL_API_BASE` changes the server.
+
+An edited image can differ slightly in size from the input. An edited video has 24 fps and at most 720p. The command removes the audio before the upload and adds the original audio to the result.
+
+Still planned: `--model` (FLUX 3.1 Video), `--segment-seconds` (longer video), `--mode preview`, `--upscale`, `--prompt-extra`, `--no-cache`, and `--backend fake`.
 
 ## `vfvi compare INPUT` (planned)
 
@@ -81,10 +82,10 @@ List registered conditions with a one-line description and the disclaimer.
 |---|---|
 | 0 | success |
 | 2 | user error (bad args, missing file or key) |
-| 3 | backend/API failure (planned) |
+| 3 | FLUX failed or refused the request |
 | 4 | a file cannot be read, decoded, encoded, or written |
 
 ## Output conventions
 
 - Video progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
-- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer. An `enhance` report also has `backend`, which is `classic`.
+- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer. An `enhance` report also has `backend`, which is `classic` or `bfl`. For `bfl` it also has the look, the focus setting, and the full prompt.

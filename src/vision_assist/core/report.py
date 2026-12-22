@@ -25,6 +25,15 @@ class EnhancementReport(RunReport):
     backend: Literal["classic"] = "classic"
 
 
+class FluxReport(RunReport):
+    """A run report of a FLUX edit. FLUX has no seed here, so a rerun gives another result."""
+
+    backend: Literal["bfl"] = "bfl"
+    look: str
+    focus: bool
+    prompt: str
+
+
 def write_report(report: RunReport) -> None:
     """Write `report` to `<output>.report.json`."""
     path = report.output.with_name(f"{report.output.name}.report.json")

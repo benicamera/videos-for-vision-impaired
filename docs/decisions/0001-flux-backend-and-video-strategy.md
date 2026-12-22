@@ -13,13 +13,13 @@ An earlier draft of this ADR wrongly claimed that no FLUX video model exists. Th
 - output is always MP4 at 24 fps with synchronized audio
 - `duration` is 5–20 s per request; a reference video uses at most its first 20 s and is ≤ 50 MB
 
-There is also a dedicated **FLUX Video Edit** tool (`POST /v1/flux-tools/video-edit-v1`), which takes a clip of up to 15 s and a prompt, keeps the source's length, framing and audio, and downscales anything above 720p. For stills there are FLUX 3 Image / Klein and FLUX.2.
+There is also a dedicated **FLUX Video Edit** tool (`POST /v1/flux-tools/video-edit-v1`), which takes a clip of up to 15 s and a prompt, keeps the source's length, framing and audio, and downscales anything above 720p. For stills there are FLUX 3.1 Image, FLUX 3 Image / Klein, and FLUX.2.
 
 ## Decision
 
 - Make the **video-native path the default**: `enhance` cuts the input into segments of ≤ 15 s (≤ 20 s for the 3.1 endpoint), sends each segment as a video edit, and concatenates the results. This keeps motion and audio coherent inside a segment and avoids per-frame flicker.
 - Default backend: **FLUX Video Edit** (`flux-tools/video-edit-v1`), because it preserves source structure, length, and audio. Alternative: **FLUX 3.1 Video** with the segment as a `"video"` reference, which allows extra image/audio references. Both sit behind `EnhancementBackend`.
-- Images use an image-edit model (FLUX 3 Image / FLUX.2) behind the same interface.
+- Images use FLUX 3.1 Image (`POST /v1/flux-3.1-image`) behind the same interface.
 - Keep the keyframe plus propagation approach from `docs/enhancement.md` as a **fallback** for image-only backends and as a cheap preview mode.
 - Static simulation stays independent of any backend.
 

@@ -11,6 +11,12 @@ class UserError(VisionAssistError):
     exit_code = 2
 
 
+class BackendError(VisionAssistError):
+    """A paid AI backend failed or refused the request."""
+
+    exit_code = 3
+
+
 class MediaError(VisionAssistError):
     """A file could not be read, decoded, encoded, or written."""
 

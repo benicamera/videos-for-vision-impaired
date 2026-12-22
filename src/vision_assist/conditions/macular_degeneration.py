@@ -1,8 +1,10 @@
 """Macular degeneration: damage to the centre of the retina that takes away central vision."""
 
+from collections.abc import Mapping
 from math import sqrt
 
-from vision_assist.conditions.base import DISCLAIMER, lerp
+from vision_assist.conditions.base import DISCLAIMER, lerp, strength
+from vision_assist.enhancement.prompts import edit_prompt
 from vision_assist.frames import Frame
 from vision_assist.simulation.filters import (
     desaturate,
@@ -36,6 +38,30 @@ class MacularDegeneration:
         centre = result[top : top + side, left : left + side]
         centre[:] = _simulate_square(centre, severity)
         return result
+
+    def enhancement_prompts(self, severity: float, *, focus: bool = False) -> Mapping[str, str]:
+        return {
+            "photo": edit_prompt(
+                f"Apply a {strength(severity)} visibility enhancement to the whole scene, as a "
+                "realistic photograph with natural materials and lighting. "
+                "Make the edges of people and objects crisp and high in contrast. "
+                "Brighten each main subject and darken the background directly behind it, so that "
+                "it stands out clearly. "
+                "Calm the fine texture in the background. "
+                "Make the colours richer.",
+                focus=focus,
+            ),
+            "outline": edit_prompt(
+                f"Apply a {strength(severity)} visibility restyle to the whole scene. "
+                "Draw bold outlines around people and objects, and make thin lines thicker. "
+                "Render the scene in large, simple shapes, with smooth surfaces in place of fine "
+                "texture. "
+                "Separate each subject from its background with a clear step between light and "
+                "dark. "
+                "Make the colours richer.",
+                focus=focus,
+            ),
+        }
 
 
 def _simulate_square(frame: Frame, severity: float) -> Frame:

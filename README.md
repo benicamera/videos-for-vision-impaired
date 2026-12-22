@@ -4,17 +4,17 @@ A Python CLI and data pipeline that makes video and images more accessible for p
 
 Given an input video or image, it can:
 
-- **Enhance** it for a specific condition either with classic filters that undo the simulated condition as far as the display allows, or (planned) by restyling it with FLUX 3.1 Video / FLUX Video Edit (image models for stills).
+- **Enhance** it for a specific condition either with classic filters that undo the simulated condition as far as the display allows, or by restyling it with FLUX (paid, FLUX 3.1 Image for stills and FLUX Video Edit for clips of up to 15 seconds).
 - **Simulate** the condition with deterministic, static filters, so you can preview what an affected viewer sees and compare before and after.
 
 Supported conditions (initially):
 
 | Condition | Simulation | Enhancement |
 |---|---|---|
-| Macular degeneration (central scotoma, distortion, lost contrast) | images and video | planned |
-| Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video, classic filters only |
+| Macular degeneration (central scotoma, distortion, lost contrast) | images and video | images and short clips, FLUX only |
+| Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video with classic filters, images and short clips with FLUX |
 
-> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. Enhancement for macular degeneration and FLUX enhancement are planned.
+> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. FLUX enhancement works for both conditions on images. For clips it has only been tried on the real API with one [3-second example](examples/README.md#flux-enhancement-of-a-clip).
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
@@ -36,6 +36,10 @@ uv run vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out.mp4
 # Counteract the same cataract with classic filters. This also takes images and video
 uv run vfvi enhance photo.jpg --condition cataract --severity 0.6 -o enhanced.jpg
 
+# Enhance for macular degeneration with FLUX. This needs BFL_API_KEY and costs money
+uv run vfvi enhance photo.jpg --condition macular-degeneration --backend bfl --dry-run
+uv run vfvi enhance photo.jpg --condition macular-degeneration --backend bfl --focus -o enhanced.png
+
 # List the conditions
 uv run vfvi conditions
 ```
@@ -47,10 +51,6 @@ See [examples/](examples/README.md) for a photo before and after each command.
 ## Planned usage
 
 ```bash
-# Enhance a video for macular degeneration with FLUX (needs BFL_API_KEY; billed per second)
-vfvi enhance input.mp4 --condition macular-degeneration --dry-run   # cost estimate only
-vfvi enhance input.mp4 --condition macular-degeneration -o out_enh.mp4
-
 # Side-by-side: original | simulated-original | enhanced | simulated-enhanced
 vfvi compare input.mp4 --condition cataract -o compare.mp4
 ```
@@ -73,7 +73,7 @@ AI coding agents: start with [AGENTS.md](AGENTS.md).
 
 ## Requirements
 
-Python 3.11+, and `ffmpeg` for video. The planned FLUX enhancement will need a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
+Python 3.11+, and `ffmpeg` for video. FLUX enhancement needs a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
 
 ## License
 

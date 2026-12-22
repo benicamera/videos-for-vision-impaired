@@ -13,7 +13,7 @@ Simulation also serves as the evaluation baseline for enhancement.
 
 ## Status
 
-`vfvi simulate` works for **cataract** and **macular degeneration**, and the classic (non-AI) `vfvi enhance` for **cataract**. Both take **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). Everything else in the docs is planned: enhancement for macular degeneration, FLUX enhancement, `--gaze`, `--seed`, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
+`vfvi simulate` works for **cataract** and **macular degeneration**, and the classic (non-AI) `vfvi enhance` for **cataract**. Both take **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). `vfvi enhance --backend bfl` edits an image or a clip of at most 15 s with FLUX (paid) for both conditions. Everything else in the docs is planned: longer video in FLUX (segmentation), the FLUX cache, classic enhancement for macular degeneration, `--gaze`, `--seed`, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
 
 ## Where to look (read before acting)
 
@@ -34,7 +34,7 @@ Keep docs and code in sync: a change to behaviour updates the matching doc in th
 ## Stack and tooling
 
 - Python ≥ 3.11, managed with `uv`; `pyproject.toml` is the single config file.
-- CLI: `typer`. Config/models: `pydantic` v2. HTTP: `httpx` (planned).
+- CLI: `typer`. Config/models: `pydantic` v2. HTTP: `httpx`.
 - Video I/O: `ffmpeg` / `ffprobe` via subprocess (no heavy wrappers). Image I/O and ops: `numpy` + `opencv-python-headless`.
 - Lint/format: `ruff`. Types: `mypy --strict` (or `pyright`). Tests: `pytest`.
 - Package name: `vision_assist` under `src/`. Console script: `vfvi`.
@@ -48,7 +48,7 @@ Keep docs and code in sync: a change to behaviour updates the matching doc in th
 5. **Conditions are plugins with parameters, not hard-coded branches.** Adding a condition must not require edits to pipeline core (see `docs/architecture.md`).
 6. **Cost safety.** Video is billed per second of output. Any command that would trigger paid API calls must support `--dry-run` (segment count, seconds, estimated cost) and honour `--max-seconds`. Never hard-code prices.
 7. **Don't overclaim medically.** Simulations are approximations, not diagnostic tools. Keep disclaimers from `docs/conditions.md` in user-facing output/docs.
-8. Never commit media, except small sample images in `examples/`. Keep local media in `data/` (gitignored). Tests generate their own synthetic frames.
+8. Never commit media, except small samples in `examples/` (images, and clips of a few seconds). Keep local media in `data/` (gitignored). Tests generate their own synthetic frames.
 
 ## Working agreements
 

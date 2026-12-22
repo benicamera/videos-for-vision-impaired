@@ -6,7 +6,7 @@
 - Full type hints; `mypy --strict` clean. Use `numpy.typing.NDArray[np.uint8]` for frames.
 - `ruff` for lint and format (line length 100). No unused code, and no commented-out blocks.
 - `pydantic` v2 models for all config and report schemas; no free-form dicts crossing module boundaries.
-- Prefer small pure functions. I/O (ffmpeg, HTTP, disk) is isolated in `core/media.py`, `core/video.py`, `enhancement/flux_bfl.py` and `enhancement/cache.py`.
+- Prefer small pure functions. I/O (ffmpeg, HTTP, disk) is isolated in `core/media.py`, `core/video.py`, `enhancement/flux_bfl.py` and `enhancement/cache.py` (planned).
 - Logging via `logging` (no `print` outside the CLI layer). Progress via `rich` or `typer.progressbar` on stderr.
 - Docstrings: one-line summary plus parameter semantics where not obvious (e.g. units, ranges).
 
@@ -14,8 +14,8 @@
 
 - `pytest`; tests mirror the source tree under `tests/`.
 - Fixtures: tiny synthetic media generated at test time (e.g. a 64×64 gradient made with ffmpeg or numpy). Never commit media as a fixture.
-- Categories: unit (filters, prompts, cache), property (monotonicity, determinism), integration (CLI via `typer.testing.CliRunner` using `--backend fake`).
-- Marks: `live` (real API; opt-in).
+- Categories: unit (filters, prompts, cache), property (monotonicity, determinism), integration (CLI via `typer.testing.CliRunner`; planned: `--backend fake`).
+- Marks: `live` (real API; opt-in; planned).
 - Required before merge: `ruff check`, `ruff format --check`, `mypy`, `pytest`.
 - CI (`.github/workflows/ci.yml`) runs `ruff format --check` and `pytest` on pull requests and on `main`, with Python 3.11. Run `ruff check` and `mypy` locally.
 
@@ -36,7 +36,7 @@ AGENTS.md  README.md  LICENSE
 docs/            specs and ADRs
 src/vision_assist/
 tests/
-examples/        small sample images: simulation inputs and outputs
+examples/        small sample images and clips: inputs and outputs of the commands
 data/            gitignored: local media, caches, outputs
 ```
 
@@ -44,7 +44,7 @@ data/            gitignored: local media, caches, outputs
 
 - Branch per task; focused commits with imperative subjects ("Add cataract bloom filter").
 - Docs change together with behaviour.
-- Never commit: media files (except small sample images in `examples/`), `.env`, API keys, cache directories.
+- Never commit: media files (except small sample images and clips of a few seconds in `examples/`), `.env`, API keys, cache directories.
 
 ## Docs
 
