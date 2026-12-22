@@ -34,6 +34,7 @@ A video output is H.264 (CRF 18, 8-bit, BT.709).
 - **Audio.** Audio tracks are copied unchanged when the input and output extensions match. Otherwise they are converted to AAC.
 - **Dropped.** Subtitles and metadata, such as the recording location, are not kept.
 - **Severity 0.** The filter changes nothing, but the video is still encoded again.
+- **Cut-off input.** If a video ends more than a second before the length that its video track states, the command exits with code 4. MKV files often do not state one, so a cut-off MKV can give a shorter output.
 - **HDR.** HDR10 and HLG video exits with code 2, because its colours would come out wrong. Some phones record HLG by default.
 
 ## `vfvi enhance INPUT` (planned)

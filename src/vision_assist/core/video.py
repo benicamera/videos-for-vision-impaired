@@ -29,14 +29,17 @@ class VideoInfo(NamedTuple):
     fps: Fraction
     frame_count: int | None
     """An estimate for progress display."""
+    min_frames: int
+    """Fewer frames than this mean that the file is cut off. Not positive if unknown."""
     color_matrix: str
 
 
 def probe_video(path: Path) -> VideoInfo:
     """Read what decoding needs to know about the first video stream of `path`."""
     command = ["ffprobe", "-v", "error", "-select_streams", "V:0", "-of", "json"]
-    entries = "stream=avg_frame_rate,r_frame_rate,height,color_space,color_transfer"
-    command += ["-show_entries", f"{entries}:format=duration", "-i", f"file:{path}"]
+    entries = "stream=avg_frame_rate,r_frame_rate,duration,width,height"
+    entries += ",color_space,color_transfer:format=duration"
+    command += ["-show_entries", entries, "-i", f"file:{path}"]
     with tempfile.TemporaryFile() as log:
         process = _start(command, log, stdout=subprocess.PIPE)
         stdout, _ = process.communicate()
@@ -56,8 +59,15 @@ def probe_video(path: Path) -> VideoInfo:
     color_matrix = "auto"
     if stream.get("color_space", "unknown") == "unknown":
         # Players assume these for untagged files. ffmpeg assumes BT.601 at every size.
-        color_matrix = "bt709" if stream["height"] >= 720 else "bt601"
-    return VideoInfo(path, fps, round(float(duration) * fps) if duration else None, color_matrix)
+        color_matrix = "bt709" if stream["width"] >= 1280 or stream["height"] >= 720 else "bt601"
+    return VideoInfo(
+        path=path,
+        fps=fps,
+        frame_count=round(float(duration) * fps) if duration else None,
+        # Stated durations are not exact, so a second may be missing.
+        min_frames=int((float(stream.get("duration", 0)) - 1) * fps),
+        color_matrix=color_matrix,
+    )
 
 
 def read_frames(video: VideoInfo) -> Generator[Frame, None, None]:
@@ -65,9 +75,10 @@ def read_frames(video: VideoInfo) -> Generator[Frame, None, None]:
 
     Odd dimensions are scaled down by one pixel, because H.264 needs even ones.
     """
+    # The width becomes the nearest even one. Rounding down would shrink 1279.9 to 1278.
     filters = (
         f"fps={video.fps}:start_time=0,"
-        f"scale=trunc(iw*sar/2)*2:trunc(ih/2)*2:in_color_matrix={video.color_matrix}:"
+        f"scale=ceil(iw*sar/2-0.5)*2:trunc(ih/2)*2:in_color_matrix={video.color_matrix}:"
         f"{_SCALE_FLAGS},"
         "format=rgb24,setsar=1"
     )
@@ -77,7 +88,7 @@ def read_frames(video: VideoInfo) -> Generator[Frame, None, None]:
         process = _start(command, log, stdout=subprocess.PIPE)
         assert process.stdout is not None
         try:
-            decoded_any = False
+            count = 0
             while process.stdout.readline():
                 width, height = map(int, process.stdout.readline().split())
                 process.stdout.readline()
@@ -85,9 +96,14 @@ def read_frames(video: VideoInfo) -> Generator[Frame, None, None]:
                 if len(data) < width * height * 3:
                     break
                 yield np.frombuffer(data, dtype=np.uint8).reshape(height, width, 3)
-                decoded_any = True
-            if process.wait() or not decoded_any:
+                count += 1
+            if process.wait() or count == 0:
                 raise MediaError(f"cannot decode {video.path}: {_last_line(log)}")
+            if count < video.min_frames:
+                seconds = float(count / video.fps)
+                raise MediaError(
+                    f"cannot decode {video.path}: it ends early, after {seconds:.1f} s"
+                )
         finally:
             process.kill()
             process.stdout.close()
@@ -108,6 +124,8 @@ def write_video(path: Path, frames: Iterable[Frame], source: VideoInfo) -> None:
     command += ["-vf", f"scale=out_color_matrix=bt709:out_range=tv:{_SCALE_FLAGS},format=yuv420p"]
     command += ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
     command += ["-c:v", "libx264", "-crf", "18", "-f", _MUXERS[suffix]]
+    # Matroska files get a random ID without this.
+    command += ["-fflags", "+bitexact"]
     if suffix != ".mkv":
         command += ["-movflags", "+faststart"]
 
