@@ -1,6 +1,6 @@
 # Architecture
 
-**Implemented:** `simulate` for cataract and macular degeneration on images and video. It follows the left branch of the diagram (1, 2, 3a, 6, 7). Everything marked *planned* below, and every enhancement stage in the diagram, does not exist yet.
+**Implemented:** `simulate` for cataract and macular degeneration, and the classic `enhance` for cataract, on images and video. Both follow the left branch of the diagram (1, 2, 3a, 6, 7), and `enhance` calls `EnhanceableCondition.enhance` in stage 3a. Everything marked *planned* below, and every FLUX stage in the diagram (3b, 4b, 5b), does not exist yet.
 
 ## Pipeline
 
@@ -30,15 +30,15 @@ core/
   video.py      video probe, decode, and encode via ffmpeg subprocesses
   report.py     run report model + writer
   errors.py     UserError, MediaError and their exit codes
-  pipeline.py   runs a frame transform over a stream in parallel threads; planned: enhance stages
+  pipeline.py   runs a frame transform over a stream in parallel threads; planned: FLUX stages
   config.py     planned: pydantic models: RunConfig, Severity, paths
 conditions/
-  base.py       Condition protocol (see below), the shared disclaimer, and `lerp` for severity
+  base.py       condition protocols (see below), the shared disclaimer, and `lerp` for severity
   registry.py   name → Condition
   cataract.py
   macular_degeneration.py
 simulation/
-  filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush, desaturation, radial mask, blend, warp
+  filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush, the inverses of blur and glare, desaturation, radial mask, blend, warp
 enhancement/    planned
   backend.py    EnhancementBackend protocol
   flux_bfl.py   BFL API client (async polling)
@@ -58,6 +58,10 @@ class Condition(Protocol):
     disclaimer: str
 
     def simulate(self, frame: Frame, severity: float) -> Frame: ...
+
+
+class EnhanceableCondition(Condition, Protocol):  # cataract only so far
+    def enhance(self, frame: Frame, severity: float) -> Frame: ...  # classic, non-AI
 ```
 
 Planned additions, each made when the first caller needs it: a `seed` for `simulate` (the AMD distortion uses a constant seed until then), a fixation point for `simulate` (now the frame centre), `enhancement_prompt(severity)`, and `enhancement_params(severity)`.
@@ -72,7 +76,7 @@ class EnhancementBackend(Protocol):
 
 - `severity` is a float in `[0, 1]`; each condition documents what 0 and 1 mean.
 - Frames are `uint8` RGB `ndarray` of shape `(H, W, 3)`.
-- Simulation filters must be pure functions. Randomness comes only from an explicit `seed`.
+- Simulation and classic enhancement filters must be pure functions. Randomness comes only from an explicit `seed`.
 
 ## Design principles
 

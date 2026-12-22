@@ -12,6 +12,21 @@ Regenerate the output and its report from the repository root:
 uv run vfvi simulate examples/rocket.jpg -c cataract -s 0.6 -o examples/rocket_cataract.jpg
 ```
 
+## Classic cataract enhancement
+
+The enhanced photo is meant to be seen through the cataract. Compare its simulated view with the simulated view of the original above.
+
+| Enhanced, severity 0.6 | Simulated view of the enhanced photo |
+|---|---|
+| ![The same photo with higher contrast, sharper edges and a bluer sky](rocket_enhanced.jpg) | ![The enhanced photo, blurred by the simulation, with a blue sky and clearer towers](rocket_enhanced_cataract.jpg) |
+
+Regenerate both and their reports from the repository root:
+
+```bash
+uv run vfvi enhance examples/rocket.jpg -c cataract -s 0.6 -o examples/rocket_enhanced.jpg
+uv run vfvi simulate examples/rocket_enhanced.jpg -c cataract -s 0.6 -o examples/rocket_enhanced_cataract.jpg
+```
+
 ## Macular degeneration simulation
 
 | Input | Output, severity 0.6 |

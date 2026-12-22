@@ -1,16 +1,45 @@
 """Cataract: a clouded lens that scatters light."""
 
+from dataclasses import dataclass
+from typing import Self
+
 from vision_assist.conditions.base import DISCLAIMER, lerp
 from vision_assist.frames import Frame
 from vision_assist.simulation.filters import (
     adjust_contrast,
     bloom,
     gaussian_blur,
+    remove_bloom,
     shadow_crush,
+    sharpen,
     tint,
     to_linear,
     to_srgb,
 )
+
+_GLARE_THRESHOLD = 0.8
+_GLARE_RADIUS = 0.05
+
+
+@dataclass(frozen=True)
+class _Lens:
+    """Filter parameters of a clouded lens. `simulate` applies them and `enhance` inverts them."""
+
+    gain: tuple[float, float, float]
+    contrast: float
+    blur_sigma: float
+    glare_strength: float
+    gamma: float
+
+    @classmethod
+    def at(cls, severity: float) -> Self:
+        return cls(
+            gain=(1.0, lerp(1.0, 0.82, severity), lerp(1.0, 0.45, severity)),
+            contrast=lerp(1.0, 0.55, severity),
+            blur_sigma=0.012 * severity,
+            glare_strength=0.6 * severity,
+            gamma=lerp(1.0, 1.2, severity),
+        )
 
 
 class Cataract:
@@ -21,12 +50,27 @@ class Cataract:
     def simulate(self, frame: Frame, severity: float) -> Frame:
         if severity == 0:
             return frame.copy()
-        light = tint(
-            to_linear(frame), gain=(1.0, lerp(1.0, 0.82, severity), lerp(1.0, 0.45, severity))
-        )
-        x = adjust_contrast(light, factor=lerp(1.0, 0.55, severity))
-        x = gaussian_blur(x, sigma=0.012 * severity)
+        lens = _Lens.at(severity)
+        light = tint(to_linear(frame), lens.gain)
+        x = adjust_contrast(light, lens.contrast)
+        x = gaussian_blur(x, lens.blur_sigma)
         # Glare comes from the light entering the eye. Contrast loss would pull it below threshold.
-        x = bloom(x, source=light, threshold=0.8, radius=0.05, strength=0.6 * severity)
-        x = shadow_crush(x, gamma=lerp(1.0, 1.2, severity))
+        x = bloom(x, light, _GLARE_THRESHOLD, _GLARE_RADIUS, lens.glare_strength)
+        x = shadow_crush(x, lens.gamma)
         return to_srgb(x)
+
+    def enhance(self, frame: Frame, severity: float) -> Frame:
+        """Undo the steps of `simulate` in reverse order, as far as the display range allows."""
+        if severity == 0:
+            return frame.copy()
+        lens = _Lens.at(severity)
+        target = to_linear(frame)
+        x = shadow_crush(target, 1 / lens.gamma)
+        # The glare to remove depends on the enhanced frame, which is not known yet. The original
+        # frame stands in for it.
+        light = tint(target, lens.gain)
+        x = remove_bloom(x, light, _GLARE_THRESHOLD, _GLARE_RADIUS, lens.glare_strength)
+        x = sharpen(x, lens.blur_sigma)
+        x = adjust_contrast(x, 1 / lens.contrast)
+        red, green, blue = lens.gain
+        return to_srgb(tint(x, (1 / red, 1 / green, 1 / blue)))

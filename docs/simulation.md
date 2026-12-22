@@ -16,6 +16,8 @@ The filters below and the pipelines for cataract and macular degeneration (AMD) 
 | `radial_mask` | `(shape, radius, softness)` | mask that is 1 at the image centre, one half at `radius`, and 0 further out. The smooth ramp is `softness` wide |
 | `mix` | `(img, target, weight)` | blend `img` toward `target` by a per-pixel weight |
 | `warp` | `(img, mask, amplitude, scale, seed)` | shift pixels along smooth seeded noise, for metamorphopsia. `mask` scales the shift and `scale` is the width of the waves |
+| `remove_bloom` | `(img, source, threshold, radius, strength)` | inverse of `bloom`, for enhancement |
+| `sharpen` | `(img, sigma)` | partial inverse of `gaussian_blur`, for enhancement: add back what a blur of `sigma` removes |
 | `shadow_crush` | `(img, gamma)` | raise linear light to `gamma`; reduced night vision |
 
 ## Rules
@@ -24,6 +26,7 @@ The filters below and the pipelines for cataract and macular degeneration (AMD) 
 - Work in **linear light** in every filter (convert from sRGB, convert back). Document where a primitive deliberately skips this.
 - Sizes (σ, radii) are relative to `min(H, W)` so results look the same at any resolution.
 - Anything stochastic takes an explicit `seed`. The same seed and frame size give the same displacement field, so the distortion does not shimmer between video frames. Slow drift over time is a possible later option, also seeded.
+- Video frames are filtered one by one. `adjust_contrast` uses the mean luminance of each frame, so a large bright object that enters the scene shifts the rest of the picture slightly.
 - Severity 0 must return the input unchanged (bit-exact for the identity path).
 - Order matters. Cataract: tint → contrast → blur → bloom → shadow crush. AMD: warp → local contrast loss → desaturation → scotoma.
 
@@ -48,7 +51,7 @@ def simulate(frame, s):
 - **The tint is stronger than it looks.** The contrast step mixes in neutral grey, which dilutes it.
 - **Blur is proportional to severity**, so it starts from zero. A larger sigma hides the haze and glare.
 
-The constants were tuned by eye on a few photos, not against published simulations or clinician feedback. Do that before relying on them, and record new values here.
+The constants were tuned by eye on a few photos, not against published simulations or clinician feedback. Do that before relying on them, and record new values here. The classic enhancement inverts the same constants, so a change here changes the baseline too.
 
 ## Macular degeneration pipeline
 

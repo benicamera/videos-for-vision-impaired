@@ -19,7 +19,7 @@ Visual effects in the simulation:
 
 The rest of the frame does not change. The brain may fill in a scotoma with its surroundings ("perceptual completion"). The simulation does not model that. `docs/simulation.md` has the exact values.
 
-Enhancement goals: keep important content (faces, text, action) away from the central scotoma zone is not feasible for generic video, so the strategy is: strong edges and local contrast, larger/thicker details, reduced fine texture, simplified high-contrast rendering of important subjects. See `docs/enhancement.md`.
+Enhancement goals: keep important content (faces, text, action) away from the central scotoma zone is not feasible for generic video, so the planned strategy is: strong edges and local contrast, larger/thicker details, reduced fine texture, simplified high-contrast rendering of important subjects. See `docs/enhancement.md`.
 
 Gaze: the scotoma is anchored to the viewer's fixation, not the frame. The simulation assumes that the viewer looks at the frame centre. A `--gaze X,Y` flag to change that is planned.
 
@@ -37,11 +37,11 @@ Clouding of the lens scatters light.
 
 `docs/simulation.md` has the exact values.
 
-Enhancement goals: raise local contrast, boost saturation of blue/green hues, reduce bright-source glare (tone-map highlights), crisp edges.
+Enhancement goals: raise local contrast, boost saturation of blue/green hues, reduce bright-source glare (tone-map highlights), crisp edges. The classic baseline inverts each effect in the table. See `docs/enhancement.md`.
 
 ## Adding a condition
 
-1. Create `conditions/<name>.py` implementing `Condition`.
+1. Create `conditions/<name>.py` implementing `Condition`. Add an `enhance` method to offer it in `vfvi enhance` too.
 2. Register it in `conditions/registry.py`.
 3. Document effects and parameter mapping here.
 4. Add tests that each effect grows with severity. `tests/conditions/test_every_condition.py` already checks every registered condition for the severity 0 copy, determinism, an unmodified input, and resolution independence.

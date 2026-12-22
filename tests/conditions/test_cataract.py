@@ -1,17 +1,36 @@
 import numpy as np
+import pytest
 from synthetic import SEVERITIES, grey, lamp, rises
 
-from vision_assist.conditions.registry import CONDITIONS
+from vision_assist.conditions.cataract import Cataract
 from vision_assist.frames import Frame
 
-simulate = CONDITIONS["cataract"].simulate
+cataract = Cataract()
+simulate, enhance = cataract.simulate, cataract.enhance
 
 
-def edge() -> Frame:
+def edge(dark: int = 60, light: int = 200) -> Frame:
     """Dark left half, light right half, both too dim to cause glare."""
-    frame = grey(60, size=256)
-    frame[:, 128:] = 200
+    frame = grey(dark, size=256)
+    frame[:, 128:] = light
     return frame
+
+
+def halo(frame: Frame) -> float:
+    """How much brighter a `lamp` frame is just outside the disc than in the corner."""
+    pixels = frame.astype(float)
+    return float((pixels[128, 128 + 26] - pixels[0, 0]).mean())
+
+
+def edge_width(frame: Frame) -> int:
+    """How many pixels an `edge` frame takes to get from its left level to its right one."""
+    row = frame[128, :, 0].astype(float)
+    progress = (row - row[0]) / (row[-1] - row[0])
+    return int(np.count_nonzero((progress > 0.05) & (progress < 0.95)))
+
+
+def distance(a: Frame, b: Frame) -> float:
+    return float(np.abs(a.astype(float) - b).mean())
 
 
 def test_contrast_falls_with_severity() -> None:
@@ -26,9 +45,7 @@ def test_contrast_falls_with_severity() -> None:
 def test_edges_get_wider_with_severity() -> None:
     widths = []
     for severity in SEVERITIES:
-        row = simulate(edge(), severity)[128, :, 0].astype(float)
-        progress = (row - row[0]) / (row[-1] - row[0])
-        widths.append(int(np.count_nonzero((progress > 0.05) & (progress < 0.95))))
+        widths.append(edge_width(simulate(edge(), severity)))
     assert rises(widths)
 
 
@@ -42,11 +59,7 @@ def test_white_turns_warmer_with_severity() -> None:
 
 
 def test_halo_around_a_lamp_grows_with_severity() -> None:
-    halos = []
-    for severity in SEVERITIES:
-        result = simulate(lamp(), severity).astype(float)
-        beside_lamp, corner = result[128, 128 + 26], result[0, 0]
-        halos.append((beside_lamp - corner).mean())
+    halos = [halo(simulate(lamp(), severity)) for severity in SEVERITIES]
     assert halos[0] == 0
     assert rises(halos)
     assert halos[-1] > 20
@@ -62,3 +75,40 @@ def test_glare_fades_in_with_brightness() -> None:
 def test_dark_scenes_lose_a_larger_share_of_light_than_bright_ones() -> None:
     night, day = (simulate(grey(level), 1.0).mean() / level for level in (40, 180))
     assert night < 0.9 * day
+
+
+@pytest.mark.parametrize("severity", SEVERITIES[1:])
+@pytest.mark.parametrize(
+    ("frame", "share_left"),
+    [
+        (np.full((64, 64, 3), (150, 110, 80), dtype=np.uint8), 0.1),
+        # Part of the contrast loss cannot be offset, as neither side can leave the display range.
+        (edge(), 0.8),
+        (lamp(background=60), 0.2),
+    ],
+    ids=["flat colour", "edge", "lamp"],
+)
+def test_enhancing_first_brings_the_simulated_view_closer_to_the_original(
+    frame: Frame, share_left: float, severity: float
+) -> None:
+    unaided = distance(simulate(frame, severity), frame)
+    aided = distance(simulate(enhance(frame, severity), severity), frame)
+    assert aided < share_left * unaided
+
+
+@pytest.mark.parametrize("severity", SEVERITIES[1:])
+def test_enhancing_first_shrinks_the_simulated_halo(severity: float) -> None:
+    frame = lamp(background=60)
+    unaided = halo(simulate(frame, severity))
+    aided = halo(simulate(enhance(frame, severity), severity))
+    assert aided < 0.3 * unaided
+
+
+# At 0.25 the blur is too small to measure in whole pixels.
+@pytest.mark.parametrize("severity", SEVERITIES[2:])
+def test_enhancing_first_narrows_the_simulated_edge(severity: float) -> None:
+    # A stronger edge would be enhanced past the glare threshold, and glare widens it again.
+    frame = edge(dark=90, light=130)
+    unaided = edge_width(simulate(frame, severity))
+    aided = edge_width(simulate(enhance(frame, severity), severity))
+    assert aided < unaided

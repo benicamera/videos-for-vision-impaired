@@ -16,10 +16,10 @@ def noise(height: int = 48, width: int = 64) -> Frame:
     return np.random.default_rng(0).integers(0, 256, (height, width, 3), dtype=np.uint8)
 
 
-def lamp() -> Frame:
-    """A white disc, a tenth of the frame wide, on black."""
+def lamp(background: int = 0) -> Frame:
+    """A white disc, a tenth of the frame wide."""
     y, x = np.ogrid[:256, :256]
-    frame = grey(0, size=256)
+    frame = grey(background, size=256)
     frame[np.hypot(y - 128, x - 128) < 13] = 255
     return frame
 

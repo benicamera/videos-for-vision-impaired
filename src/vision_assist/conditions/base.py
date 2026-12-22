@@ -1,6 +1,6 @@
-"""The interface that every simulated condition implements, and what conditions share."""
+"""The interfaces that conditions implement, and what conditions share."""
 
-from typing import Protocol
+from typing import Protocol, runtime_checkable
 
 from vision_assist.frames import Frame
 
@@ -18,6 +18,13 @@ class Condition(Protocol):
 
     def simulate(self, frame: Frame, severity: float) -> Frame:
         """Return a new frame as seen at `severity`, from 0 (unchanged) to 1 (strongest)."""
+        ...
+
+
+@runtime_checkable
+class EnhanceableCondition(Condition, Protocol):
+    def enhance(self, frame: Frame, severity: float) -> Frame:
+        """Return a new frame that offsets what `simulate` does at the same `severity`."""
         ...
 
 

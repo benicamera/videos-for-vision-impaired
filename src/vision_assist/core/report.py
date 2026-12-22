@@ -1,14 +1,15 @@
 """The JSON report written beside every output."""
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel
 
 from vision_assist.core.media import write_atomic
 
 
-class SimulationReport(BaseModel):
-    """Everything needed to reproduce a simulation."""
+class RunReport(BaseModel):
+    """Everything needed to reproduce a run."""
 
     input: Path
     output: Path
@@ -18,7 +19,13 @@ class SimulationReport(BaseModel):
     disclaimer: str
 
 
-def write_report(report: SimulationReport) -> None:
+class EnhancementReport(RunReport):
+    """A run report that also names what produced the enhancement."""
+
+    backend: Literal["classic"] = "classic"
+
+
+def write_report(report: RunReport) -> None:
     """Write `report` to `<output>.report.json`."""
     path = report.output.with_name(f"{report.output.name}.report.json")
     write_atomic(path, f"{report.model_dump_json(indent=2)}\n".encode())
