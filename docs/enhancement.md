@@ -69,7 +69,12 @@ Implemented. Each condition builds its own prompt in `enhancement_prompt(severit
 | Cataract | local contrast, crisp edges, clear blues and greens against the yellow tint, toned-down highlights, lifted shadows |
 | Macular degeneration | bold outlines, thicker lines, large simple shapes, smooth surfaces, light and dark separation, richer colours |
 
-The prompts have not been tried on the real API yet. A change to a prompt changes the results, and later the cache keys.
+First trial, 2026-12-22: one still (`examples/rocket.jpg`), one FLUX 3.1 Image edit per prompt, at severity 1. Clips and faces are untested.
+
+- **Cataract:** the glare around the lamps is gone, the sky and towers are clearer, and the layout is unchanged.
+- **Macular degeneration:** the outlines are bold and the layout is unchanged, but the photo turned into a cartoon. The glare around the lamps became drawn star shapes, and the tower lattice was simplified.
+
+A change to a prompt changes the results, and later the cache keys.
 
 ## Evaluation
 

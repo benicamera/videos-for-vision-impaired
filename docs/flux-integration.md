@@ -24,6 +24,8 @@ Older models (FLUX.1 Kontext, FLUX1.1 [pro]) are legacy. Prefer the models above
 - `result.sample` is a signed URL that expires about **1 hour** after completion, so download it immediately and never store the URL.
 - Shared HTTP errors: 402 (credits), 422 (validation), 429 (rate limit).
 - The base URL is configurable (`BFL_API_BASE`) for regional endpoints.
+- `api.bfl.ai` hands tasks to regional hosts that differ per request. In a trial, the polling URL was on `api.us10.bfl.ai` and then on `api.isr.bfl.ai`, with the results on a matching `delivery.*` host. `api.bfl.ai` itself answered `Task not found` for such a task. A firewall must allow `*.bfl.ai`. If it does not, a paid result can be lost.
+- The `cost` in the submit reply is not always what is charged. In the same trial it said 21 credits per image, but the balance fell by 2.25 per image.
 
 What `FluxBackend` repeats after a failure:
 
