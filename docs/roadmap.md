@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract on images and video. That covers M0 without CI, M1, and the cataract part of M2. `vfvi enhance` has a classic (non-AI) version for the same input, which is the baseline for M5.
+`vfvi simulate` works for cataract on images and video. CI checks formatting and runs the tests. That covers M0, M1, and the cataract part of M2. `vfvi enhance` has a classic (non-AI) version for the same input, which is the baseline for M5.
 
 ## Milestones
 
