@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Self
 
-from vision_assist.conditions.base import DISCLAIMER
+from vision_assist.conditions.base import DISCLAIMER, lerp
 from vision_assist.frames import Frame
 from vision_assist.simulation.filters import (
     adjust_contrast,
@@ -34,11 +34,11 @@ class _Lens:
     @classmethod
     def at(cls, severity: float) -> Self:
         return cls(
-            gain=(1.0, _at(severity, 1.0, 0.82), _at(severity, 1.0, 0.45)),
-            contrast=_at(severity, 1.0, 0.55),
+            gain=(1.0, lerp(1.0, 0.82, severity), lerp(1.0, 0.45, severity)),
+            contrast=lerp(1.0, 0.55, severity),
             blur_sigma=0.012 * severity,
             glare_strength=0.6 * severity,
-            gamma=_at(severity, 1.0, 1.2),
+            gamma=lerp(1.0, 1.2, severity),
         )
 
 
@@ -74,8 +74,3 @@ class Cataract:
         x = adjust_contrast(x, 1 / lens.contrast)
         red, green, blue = lens.gain
         return to_srgb(tint(x, (1 / red, 1 / green, 1 / blue)))
-
-
-def _at(severity: float, none: float, full: float) -> float:
-    """Interpolate a parameter between its values at severity 0 and 1."""
-    return none + (full - none) * severity

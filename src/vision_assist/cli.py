@@ -1,7 +1,7 @@
 """The `vfvi` command line."""
 
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from contextlib import closing
 from importlib.metadata import version
 from pathlib import Path
@@ -9,7 +9,7 @@ from typing import Annotated, Any
 
 import typer
 
-from vision_assist.conditions.base import Condition
+from vision_assist.conditions.base import Condition, EnhanceableCondition
 from vision_assist.conditions.registry import CONDITIONS
 from vision_assist.core.errors import UserError, VisionAssistError
 from vision_assist.core.media import IMAGE_SUFFIXES, read_image, write_image
@@ -19,6 +19,7 @@ from vision_assist.core.video import VIDEO_SUFFIXES, probe_video, read_frames, w
 from vision_assist.frames import Frame
 
 _SUFFIXES = ", ".join(IMAGE_SUFFIXES + VIDEO_SUFFIXES)
+_ENHANCEABLE = [name for name, c in CONDITIONS.items() if isinstance(c, EnhanceableCondition)]
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -27,14 +28,15 @@ app = typer.Typer(
 )
 
 
+def _condition_option(names: Iterable[str]) -> Any:
+    return typer.Option("--condition", "-c", help=f"One of: {', '.join(names)}.")
+
+
 def _output_option(suffix: str) -> Any:
     return typer.Option("--output", "-o", help=f"Output path. Defaults to <input>{suffix}.<ext>.")
 
 
 InputPath = Annotated[Path, typer.Argument(metavar="INPUT", help=f"Image or video ({_SUFFIXES}).")]
-ConditionName = Annotated[
-    str, typer.Option("--condition", "-c", help=f"One of: {', '.join(CONDITIONS)}.")
-]
 Severity = Annotated[
     float, typer.Option("--severity", "-s", help="From 0 (unchanged) to 1 (strongest).")
 ]
@@ -43,7 +45,7 @@ Severity = Annotated[
 @app.command()
 def simulate(
     input_path: InputPath,
-    condition_name: ConditionName,
+    condition_name: Annotated[str, _condition_option(CONDITIONS)],
     severity: Severity = 0.5,
     output_path: Annotated[Path | None, _output_option("_sim")] = None,
 ) -> None:
@@ -62,13 +64,13 @@ def simulate(
 @app.command()
 def enhance(
     input_path: InputPath,
-    condition_name: ConditionName,
+    condition_name: Annotated[str, _condition_option(_ENHANCEABLE)],
     severity: Severity = 0.5,
     output_path: Annotated[Path | None, _output_option("_enh")] = None,
 ) -> None:
     """Apply a condition's inverse filters to an image or video. Deterministic, no network."""
     _run(
-        lambda condition: condition.enhance,
+        _enhancement_of,
         EnhancementReport,
         input_path,
         condition_name,
@@ -80,7 +82,7 @@ def enhance(
 
 @app.command()
 def conditions() -> None:
-    """List the conditions that `simulate` and `enhance` accept."""
+    """List the conditions that `simulate` accepts. `enhance` accepts only some of them."""
     for condition in CONDITIONS.values():
         typer.echo(f"{condition.name}: {condition.description}\n  {condition.disclaimer}")
 
@@ -117,6 +119,13 @@ def _run(
         typer.echo(f"Error: {error}", err=True)
         raise typer.Exit(error.exit_code) from error
     typer.echo(output)
+
+
+def _enhancement_of(condition: Condition) -> Callable[[Frame, float], Frame]:
+    if not isinstance(condition, EnhanceableCondition):
+        supported = ", ".join(_ENHANCEABLE)
+        raise UserError(f"enhance does not support {condition.name} yet (choose from: {supported})")
+    return condition.enhance
 
 
 def _transform_video(source: Path, output: Path, transform: Callable[[Frame], Frame]) -> None:

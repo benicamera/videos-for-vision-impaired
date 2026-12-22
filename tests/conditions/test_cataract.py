@@ -1,28 +1,12 @@
-from collections.abc import Callable, Sequence
-from itertools import pairwise
-
 import numpy as np
 import pytest
+from synthetic import SEVERITIES, grey, lamp, rises
 
-from vision_assist.conditions.registry import CONDITIONS
+from vision_assist.conditions.cataract import Cataract
 from vision_assist.frames import Frame
 
-SEVERITIES = (0.0, 0.25, 0.5, 0.75, 1.0)
-
-simulate = CONDITIONS["cataract"].simulate
-enhance = CONDITIONS["cataract"].enhance
-
-Transform = Callable[[Frame, float], Frame]
-
-both = pytest.mark.parametrize("transform", [simulate, enhance], ids=["simulate", "enhance"])
-
-
-def grey(level: int, size: int = 64) -> Frame:
-    return np.full((size, size, 3), level, dtype=np.uint8)
-
-
-def noise() -> Frame:
-    return np.random.default_rng(0).integers(0, 256, (48, 64, 3), dtype=np.uint8)
+cataract = Cataract()
+simulate, enhance = cataract.simulate, cataract.enhance
 
 
 def edge(dark: int = 60, light: int = 200) -> Frame:
@@ -30,18 +14,6 @@ def edge(dark: int = 60, light: int = 200) -> Frame:
     frame = grey(dark, size=256)
     frame[:, 128:] = light
     return frame
-
-
-def lamp(background: int = 0) -> Frame:
-    """A white disc, a tenth of the frame wide."""
-    y, x = np.ogrid[:256, :256]
-    frame = grey(background, size=256)
-    frame[np.hypot(y - 128, x - 128) < 13] = 255
-    return frame
-
-
-def rises(values: Sequence[float]) -> bool:
-    return all(a < b for a, b in pairwise(values))
 
 
 def halo(frame: Frame) -> float:
@@ -59,27 +31,6 @@ def edge_width(frame: Frame) -> int:
 
 def distance(a: Frame, b: Frame) -> float:
     return float(np.abs(a.astype(float) - b).mean())
-
-
-@both
-def test_severity_zero_returns_an_identical_copy(transform: Transform) -> None:
-    frame = noise()
-    result = transform(frame, 0.0)
-    assert np.array_equal(result, frame)
-    assert not np.shares_memory(result, frame)
-
-
-@both
-def test_same_input_gives_the_same_output(transform: Transform) -> None:
-    assert np.array_equal(transform(noise(), 0.6), transform(noise(), 0.6))
-
-
-@both
-@pytest.mark.parametrize("severity", SEVERITIES)
-def test_input_is_not_modified(transform: Transform, severity: float) -> None:
-    frame = noise()
-    transform(frame, severity)
-    assert np.array_equal(frame, noise())
 
 
 def test_contrast_falls_with_severity() -> None:
@@ -124,16 +75,6 @@ def test_glare_fades_in_with_brightness() -> None:
 def test_dark_scenes_lose_a_larger_share_of_light_than_bright_ones() -> None:
     night, day = (simulate(grey(level), 1.0).mean() / level for level in (40, 180))
     assert night < 0.9 * day
-
-
-@both
-@pytest.mark.parametrize("severity", SEVERITIES)
-def test_result_does_not_depend_on_resolution(transform: Transform, severity: float) -> None:
-    small = lamp()
-    small[:, :64] = 200
-    large = small.repeat(4, axis=0).repeat(4, axis=1)
-    reduced = transform(large, severity).reshape(256, 4, 256, 4, 3).mean(axis=(1, 3))
-    assert np.abs(reduced - transform(small, severity)).mean() < 0.5
 
 
 @pytest.mark.parametrize("severity", SEVERITIES[1:])

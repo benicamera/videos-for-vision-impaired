@@ -140,6 +140,14 @@ def test_failure_prints_one_line_and_leaves_the_directory_as_it_was(
     assert contents() == before
 
 
+def test_enhance_rejects_a_condition_that_only_has_a_simulation(photo: Path) -> None:
+    result = run("enhance", photo, "-c", "macular-degeneration")
+    assert result.exit_code == 2
+    assert result.stderr.startswith("Error: ")
+    assert result.stderr.count("\n") == 1
+    assert list(photo.parent.iterdir()) == [photo]
+
+
 def test_conditions_lists_every_registered_condition() -> None:
     result = run("conditions")
     assert result.exit_code == 0

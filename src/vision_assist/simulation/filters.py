@@ -1,8 +1,8 @@
 """Deterministic image filters that conditions compose.
 
 All filters are pure and take and return linear light. Displayable light is 0..1. The filters
-that undo others may leave that range, and `to_srgb` clips to it. `sigma` and `radius` are
-fractions of the image's short side, so a value looks the same at any resolution.
+that undo others may leave that range, and `to_srgb` clips to it. Sizes, such as `sigma` and
+`radius`, are fractions of the image's short side, so a value looks the same at any resolution.
 """
 
 import cv2
@@ -41,6 +41,11 @@ def adjust_contrast(img: FloatImage, factor: float) -> FloatImage:
     """Scale each pixel's distance from the mean luminance by `factor`."""
     mean = cv2.mean(cv2.transform(img, _LUMINANCE))[0]
     return np.asarray(cv2.addWeighted(img, factor, img, 0, mean * (1 - factor)), dtype=np.float32)
+
+
+def desaturate(img: FloatImage) -> FloatImage:
+    """Replace each channel with the pixel's luminance."""
+    return np.asarray(cv2.transform(img, _LUMINANCE.repeat(3, axis=0)), dtype=np.float32)
 
 
 def gaussian_blur(img: FloatImage, sigma: float) -> FloatImage:
@@ -96,3 +101,35 @@ def _glow(
 def shadow_crush(img: FloatImage, gamma: float) -> FloatImage:
     """Raise to the power `gamma`. Above 1, shadows lose a larger share of light than highlights."""
     return np.asarray(cv2.pow(img, gamma), dtype=np.float32)
+
+
+def radial_mask(shape: tuple[int, ...], radius: float, softness: float) -> FloatImage:
+    """Return an (H, W, 1) mask that falls from 1 at the image centre to 0.
+
+    It passes one half at `radius`. The smooth ramp between 1 and 0 is `softness` wide.
+    """
+    height, width = shape[:2]
+    y, x = np.ogrid[:height, :width]
+    distance = np.hypot(y - (height - 1) / 2, x - (width - 1) / 2) / min(height, width)
+    ramp = np.clip((radius - distance) / softness + 0.5, 0, 1)
+    return (ramp * ramp * (3 - 2 * ramp))[..., None].astype(np.float32)
+
+
+def mix(img: FloatImage, target: FloatImage, weight: FloatImage) -> FloatImage:
+    """Blend each pixel of `img` toward `target` by its `weight`, from 0 to 1."""
+    return img * (1 - weight) + target * weight
+
+
+def warp(
+    img: FloatImage, mask: FloatImage, amplitude: float, scale: float, seed: int
+) -> FloatImage:
+    """Shift pixels by up to about `amplitude` times `mask`, in waves about `scale` wide."""
+    height, width = img.shape[:2]
+    side = min(height, width)
+    cells = [max(1, round(length / side / scale)) for length in (height, width)]
+    noise = np.random.default_rng(seed).uniform(-1, 1, (*cells, 2)).astype(np.float32)
+    field = cv2.resize(noise, (width, height), interpolation=cv2.INTER_CUBIC)
+    y, x = np.mgrid[:height, :width].astype(np.float32)
+    source = np.stack([x, y], axis=2) + field * mask * amplitude * side
+    warped = cv2.remap(img, source, None, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
+    return np.asarray(warped, dtype=np.float32)

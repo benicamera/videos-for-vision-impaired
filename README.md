@@ -11,10 +11,10 @@ Supported conditions (initially):
 
 | Condition | Simulation | Enhancement |
 |---|---|---|
-| Macular degeneration (central scotoma, distortion, lost contrast) | planned | planned |
+| Macular degeneration (central scotoma, distortion, lost contrast) | images and video | planned |
 | Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video, classic filters only |
 
-> **Status:** early. Cataract simulation and classic enhancement work on PNG and JPEG images and on MP4, MOV, and MKV video. Macular degeneration and FLUX enhancement are planned.
+> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. Enhancement for macular degeneration and FLUX enhancement are planned.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
@@ -26,6 +26,9 @@ uv sync
 
 # Simulate how a person with a cataract might see a photo (no network, deterministic)
 uv run vfvi simulate photo.jpg --condition cataract --severity 0.6 -o out.jpg
+
+# Simulate how a person with macular degeneration might see it
+uv run vfvi simulate photo.jpg --condition macular-degeneration --severity 0.6 -o out_amd.jpg
 
 # Simulate a video, keeping its audio
 uv run vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out.mp4

@@ -10,15 +10,17 @@ from numpy.typing import NDArray
 from typer.testing import CliRunner, Result
 
 from vision_assist.cli import app
+from vision_assist.conditions.cataract import Cataract
 from vision_assist.conditions.registry import CONDITIONS
+from vision_assist.core.video import VIDEO_SUFFIXES
 
 
 def ffmpeg(*args: str | Path) -> None:
     subprocess.run(["ffmpeg", "-v", "error", "-y", *map(str, args)], check=True)
 
 
-def run(source: Path, output: Path, severity: float = 0.6) -> Result:
-    args = ["simulate", str(source), "-c", "cataract", "-s", str(severity), "-o", str(output)]
+def run(source: Path, output: Path, severity: float = 0.6, condition: str = "cataract") -> Result:
+    args = ["simulate", str(source), "-c", condition, "-s", str(severity), "-o", str(output)]
     return CliRunner().invoke(app, args)
 
 
@@ -80,29 +82,34 @@ def test_video_keeps_its_size_rate_length_and_audio(clip: Path) -> None:
     assert audio_hash(output) == audio_hash(clip)
 
 
-def test_every_frame_gets_the_filter_in_order(clip: Path) -> None:
+@pytest.mark.parametrize("condition", CONDITIONS)
+def test_every_frame_gets_the_filter_in_order(clip: Path, condition: str) -> None:
     output = clip.with_name("out.mp4")
-    run(clip, output)
+    run(clip, output, condition=condition)
     expected = [
-        CONDITIONS["cataract"].simulate(frame, 0.6) for frame in frames(clip, "bt601", (128, 72))
+        CONDITIONS[condition].simulate(frame, 0.6) for frame in frames(clip, "bt601", (128, 72))
     ]
     actual = frames(output, "bt709", (128, 72))
     assert len(actual) == len(expected) == 30
     for index, frame in enumerate(actual):
         errors = [np.abs(frame.astype(int) - other).mean() for other in expected]
         assert int(np.argmin(errors)) == index
-        assert errors[index] < 4
+        # Encoding this pattern without a filter already costs up to 4.7.
+        assert errors[index] < 5
 
 
-def test_same_video_gives_the_same_file(clip: Path) -> None:
-    first, second = clip.with_name("first.mp4"), clip.with_name("second.mp4")
+@pytest.mark.parametrize("suffix", VIDEO_SUFFIXES)
+def test_same_video_gives_the_same_file(clip: Path, suffix: str) -> None:
+    first, second = clip.with_name(f"first{suffix}"), clip.with_name(f"second{suffix}")
     run(clip, first)
     run(clip, second)
     assert first.read_bytes() == second.read_bytes()
 
 
 @pytest.mark.parametrize(
-    ("size", "matrix"), [((320, 180), "bt601"), ((1280, 720), "bt709")], ids=["sd", "hd"]
+    ("size", "matrix"),
+    [((320, 180), "bt601"), ((1280, 720), "bt709"), ((1280, 544), "bt709")],
+    ids=["sd", "hd", "widescreen hd"],
 )
 @pytest.mark.parametrize("name", ["out.mp4", "out.mov", "out.mkv"])
 def test_colours_survive_a_silent_untagged_video(
@@ -138,12 +145,28 @@ def test_odd_dimensions_lose_one_pixel(tmp_path: Path) -> None:
     assert (video["width"], video["height"]) == (64, 48)
 
 
+def test_almost_square_pixels_keep_the_size(clip: Path) -> None:
+    source, output = clip.with_name("almost.mp4"), clip.with_name("out.mp4")
+    ffmpeg("-i", clip, "-vf", "setsar=999/1000:max=1000", source)
+    assert streams(source)["video"]["sample_aspect_ratio"] != "1:1"
+    assert run(source, output).exit_code == 0
+    assert streams(output)["video"]["width"] == 128
+
+
 def test_late_video_stays_in_sync_with_the_audio(clip: Path) -> None:
     late, output = clip.with_name("late.mkv"), clip.with_name("out.mkv")
     maps = ["-map", "0:a", "-map", "1:v"]
     ffmpeg("-i", clip, "-itsoffset", "0.5", "-i", clip, *maps, "-c", "copy", late)
     assert run(late, output).exit_code == 0
     assert abs(int(streams(output)["video"]["nb_read_frames"]) - 45) <= 1
+
+
+def test_long_last_frame_is_kept(clip: Path) -> None:
+    held, output = clip.with_name("held.mp4"), clip.with_name("out.mp4")
+    hold = "setts=duration=if(eq(N\\,29)\\,3/TB\\,DURATION)"
+    ffmpeg("-i", clip, "-c:v", "libx264", "-bf", "0", "-bsf:v", hold, held)
+    assert float(streams(held)["video"]["duration"]) > 3.5
+    assert run(held, output).exit_code == 0
 
 
 @pytest.mark.parametrize(
@@ -155,6 +178,7 @@ def test_late_video_stays_in_sync_with_the_audio(clip: Path) -> None:
         ("clip.mp4", "out.webm", 2),
         ("hdr.mkv", "out.mp4", 2),
         ("corrupt.mp4", "out.mp4", 4),
+        ("cut_off.mp4", "out.mp4", 4),
         ("audio.mp4", "out.mp4", 4),
         ("clip.mp4", "folder.mp4", 4),
     ],
@@ -165,6 +189,9 @@ def test_failure_prints_an_error_and_writes_nothing(
     folder = clip.parent
     cv2.imwrite(str(folder / "photo.png"), np.zeros((8, 8, 3), dtype=np.uint8))
     (folder / "corrupt.mp4").write_bytes(clip.read_bytes()[:500])
+    whole = folder / "whole.mp4"
+    ffmpeg("-stream_loop", "3", "-i", clip, "-c", "copy", "-movflags", "+faststart", whole)
+    (folder / "cut_off.mp4").write_bytes(whole.read_bytes()[: whole.stat().st_size // 2])
     (folder / "folder.mp4").mkdir()
     ffmpeg("-i", clip, "-map", "0:a", "-c", "copy", folder / "audio.mp4")
     ffmpeg("-i", clip, "-vf", "setparams=color_trc=smpte2084", "-c:v", "ffv1", folder / "hdr.mkv")
@@ -196,7 +223,7 @@ def test_enhance_filters_every_frame_and_keeps_the_audio(clip: Path) -> None:
     assert audio_hash(output) == audio_hash(clip)
 
     # The saturated test pattern loses much of its chroma detail to 4:2:0, so compare brightness.
-    enhance = CONDITIONS["cataract"].enhance
+    enhance = Cataract().enhance
     originals, actual = frames(clip, "bt601", (128, 72)), frames(output, "bt709", (128, 72))
     for original, frame in zip(originals, actual, strict=True):
         expected = cv2.cvtColor(enhance(original, 0.6), cv2.COLOR_RGB2GRAY).astype(int)
