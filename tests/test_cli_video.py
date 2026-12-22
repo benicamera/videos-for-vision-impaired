@@ -183,3 +183,21 @@ def test_missing_ffmpeg_is_reported(clip: Path, monkeypatch: pytest.MonkeyPatch)
     result = run(clip, clip.with_name("out.mp4"))
     assert result.exit_code == 4
     assert "install ffmpeg" in result.stderr
+
+
+def test_enhance_filters_every_frame_and_keeps_the_audio(clip: Path) -> None:
+    result = CliRunner().invoke(app, ["enhance", str(clip), "-c", "cataract", "-s", "0.6"])
+    output = clip.with_name("clip_enh.mp4")
+    assert result.exit_code == 0
+    assert result.stdout == f"{output}\n"
+    assert (
+        json.loads(clip.with_name("clip_enh.mp4.report.json").read_text())["backend"] == "classic"
+    )
+    assert audio_hash(output) == audio_hash(clip)
+
+    # The saturated test pattern loses much of its chroma detail to 4:2:0, so compare brightness.
+    enhance = CONDITIONS["cataract"].enhance
+    originals, actual = frames(clip, "bt601", (128, 72)), frames(output, "bt709", (128, 72))
+    for original, frame in zip(originals, actual, strict=True):
+        expected = cv2.cvtColor(enhance(original, 0.6), cv2.COLOR_RGB2GRAY).astype(int)
+        assert np.abs(cv2.cvtColor(frame, cv2.COLOR_RGB2GRAY) - expected).mean() < 5

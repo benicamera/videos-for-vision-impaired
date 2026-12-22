@@ -6,14 +6,14 @@ Instructions for AI coding agents working in this repo. Humans: see `README.md`.
 
 A Python CLI / data pipeline that takes an input video (or image) and does one of two things for a given visual impairment (currently **macular degeneration** and **cataract**):
 
-1. **enhance** – restyle/re-render the media with FLUX 3.1 Video / FLUX Video Edit (BFL API; image models for stills) so it is easier to see for a person with that condition.
+1. **enhance** – make the media easier to see for a person with that condition: restyle it with FLUX 3.1 Video / FLUX Video Edit (BFL API; image models for stills), or apply the classic (non-AI) baseline.
 2. **simulate** – apply deterministic, static (non-AI) filters that approximate what a person with that condition sees.
 
 Simulation also serves as the evaluation baseline for enhancement.
 
 ## Status
 
-`vfvi simulate` works for **cataract** on **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). Everything else in the docs is planned: macular degeneration, `enhance`, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
+`vfvi simulate` and the classic (non-AI) `vfvi enhance` work for **cataract** on **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). Everything else in the docs is planned: macular degeneration, FLUX enhancement, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
 
 ## Where to look (read before acting)
 

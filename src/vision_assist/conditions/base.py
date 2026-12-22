@@ -1,4 +1,4 @@
-"""The interface that every simulated condition implements."""
+"""The interface that every condition implements."""
 
 from typing import Protocol
 
@@ -18,4 +18,8 @@ class Condition(Protocol):
 
     def simulate(self, frame: Frame, severity: float) -> Frame:
         """Return a new frame as seen at `severity`, from 0 (unchanged) to 1 (strongest)."""
+        ...
+
+    def enhance(self, frame: Frame, severity: float) -> Frame:
+        """Return a new frame that offsets what `simulate` does at the same `severity`."""
         ...

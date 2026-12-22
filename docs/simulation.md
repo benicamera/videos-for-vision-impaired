@@ -15,6 +15,8 @@ The cataract filters are implemented. `radial_mask`, `apply_scotoma`, `warp_disp
 | `radial_mask` | `(shape, center, radius, softness)` | float mask 0..1 |
 | `apply_scotoma` | `(img, mask, fill)` | `fill` ∈ `grey`, `blur`, `inpaint` (perceptual completion) |
 | `warp_displacement` | `(img, mask, amplitude, scale, seed)` | smooth noise displacement field for metamorphopsia |
+| `remove_bloom` | `(img, source, threshold, radius, strength)` | inverse of `bloom`, for enhancement |
+| `sharpen` | `(img, sigma)` | partial inverse of `gaussian_blur`, for enhancement: add back what a blur of `sigma` removes |
 | `shadow_crush` | `(img, gamma)` | raise linear light to `gamma`; reduced night vision |
 
 ## Rules
@@ -23,6 +25,7 @@ The cataract filters are implemented. `radial_mask`, `apply_scotoma`, `warp_disp
 - Work in **linear light** in every filter (convert from sRGB, convert back). Document where a primitive deliberately skips this.
 - Sizes (σ, radii) are relative to `min(H, W)` so results look the same at any resolution.
 - Anything stochastic takes an explicit `seed`. Displacement fields are generated **once per video** and reused every frame, so the distortion doesn't shimmer. Slow temporal drift is optional and is also seeded.
+- Video frames are filtered one by one. `adjust_contrast` uses the mean luminance of each frame, so a large bright object that enters the scene shifts the rest of the picture slightly.
 - Severity 0 must return the input unchanged (bit-exact for the identity path).
 - Order matters. Cataract: tint → contrast → blur → bloom → shadow crush. AMD: warp → contrast loss → scotoma.
 
@@ -47,7 +50,7 @@ def simulate(frame, s):
 - **The tint is stronger than it looks.** The contrast step mixes in neutral grey, which dilutes it.
 - **Blur is proportional to severity**, so it starts from zero. A larger sigma hides the haze and glare.
 
-The constants were tuned by eye on a few photos, not against published simulations or clinician feedback. Do that before relying on them, and record new values here.
+The constants were tuned by eye on a few photos, not against published simulations or clinician feedback. Do that before relying on them, and record new values here. The classic enhancement inverts the same constants, so a change here changes the baseline too.
 
 ## Testing
 
