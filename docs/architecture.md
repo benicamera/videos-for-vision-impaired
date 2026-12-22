@@ -2,26 +2,18 @@
 
 ## Pipeline
 
-```
-input (video|image)
-   │
-   ▼
-[1 probe]      ffprobe → MediaInfo (fps, size, duration, audio streams)
-   │
-   ▼
-[2 decode]     ffmpeg → frames (lazy iterator, never whole video in RAM); for enhance, segment files
-   │
-   ├── mode=simulate ─► [3a simulate]  Condition.simulate(frame, params) → frame
-   │
-   └── mode=enhance  ─► [3b segment]   split at scene cuts into ≤15 s clips (cost + API limits)
-                         [4b enhance]   EnhancementBackend.enhance_clip(clip, prompt) → clip
-                         [5b stitch]    concat segments, restore audio, optional upscale
-   │
-   ▼
-[6 encode]     ffmpeg → output video, original audio re-muxed
-   │
-   ▼
-[7 report]     JSON sidecar: params, backend, model, cost, frame counts
+```mermaid
+flowchart TD
+    IN[/"input (video | image)"/] --> P["1 probe<br/>ffprobe → MediaInfo"]
+    P --> D["2 decode<br/>ffmpeg → frames (lazy)<br/>enhance: segment files"]
+    D -->|simulate| S["3a simulate<br/>Condition.simulate(frame, severity)"]
+    D -->|enhance| G["3b segment<br/>scene cuts → clips ≤ 15 s"]
+    G --> E["4b enhance<br/>EnhancementBackend.enhance_clip"]
+    E --> T["5b stitch<br/>concat, restore audio, optional upscale"]
+    S --> ENC["6 encode<br/>ffmpeg, original audio re-muxed"]
+    T --> ENC
+    ENC --> R["7 report<br/>JSON sidecar: params, backend, cost"]
+    ENC --> OUT[/"output video | image"/]
 ```
 
 `compare` runs both branches and tiles the results.
