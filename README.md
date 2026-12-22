@@ -12,14 +12,14 @@ Supported conditions (initially):
 | Condition | Simulation | Enhancement |
 |---|---|---|
 | Macular degeneration (central scotoma, distortion, lost contrast) | planned | planned |
-| Cataract (haze, glare, yellowing, reduced contrast) | still images | still images, classic filters only |
+| Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video, classic filters only |
 
-> **Status:** early. Cataract simulation and classic enhancement work on PNG and JPEG images. Video, macular degeneration, and FLUX enhancement are planned.
+> **Status:** early. Cataract simulation and classic enhancement work on images (PNG, JPEG) and video (MP4, MOV, MKV). Macular degeneration and FLUX enhancement are planned.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
 
-You need Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+You need Python 3.11+ and [uv](https://docs.astral.sh/uv/). Video also needs [FFmpeg](https://ffmpeg.org/) on `PATH`.
 
 ```bash
 uv sync
@@ -29,6 +29,9 @@ uv run vfvi simulate photo.jpg --condition cataract --severity 0.6 -o out.jpg
 
 # Counteract the same cataract with classic filters (no network, deterministic)
 uv run vfvi enhance photo.jpg --condition cataract --severity 0.6 -o enhanced.jpg
+
+# Both commands also take video, and keep its audio
+uv run vfvi enhance clip.mp4 --condition cataract --severity 0.6 -o enhanced.mp4
 
 # List the conditions
 uv run vfvi conditions
@@ -41,9 +44,6 @@ See [examples/](examples/README.md) for a photo before and after each command.
 ## Planned usage
 
 ```bash
-# Simulate a video
-vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out_sim.mp4
-
 # Enhance a video for macular degeneration with FLUX (needs BFL_API_KEY; billed per second)
 vfvi enhance input.mp4 --condition macular-degeneration --dry-run   # cost estimate only
 vfvi enhance input.mp4 --condition macular-degeneration -o out_enh.mp4
@@ -70,7 +70,7 @@ AI coding agents: start with [AGENTS.md](AGENTS.md).
 
 ## Requirements
 
-Python 3.11+. The planned video support will need `ffmpeg` on `PATH`, and FLUX enhancement will need a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
+Python 3.11+. Video needs `ffmpeg` and `ffprobe` on `PATH`, and FLUX enhancement will need a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
 
 ## License
 

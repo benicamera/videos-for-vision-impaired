@@ -2,7 +2,7 @@
 
 Console script: `vfvi` (package `vision_assist`). Built with `typer`.
 
-**Implemented:** `vfvi simulate` and the classic `vfvi enhance` on PNG and JPEG images, and `vfvi conditions`. Anything marked *planned* does not exist yet.
+**Implemented:** `vfvi simulate` and the classic `vfvi enhance` on PNG and JPEG images and on MP4, MOV, and MKV video, and `vfvi conditions`. Anything marked *planned* does not exist yet.
 
 ## Global options (planned)
 
@@ -23,9 +23,23 @@ Apply static filters. No network, deterministic.
 | `--seed` | `0` | planned: seed for any noise component |
 | `--gaze X,Y` | centre | planned: normalised fixation point (macular scotoma is gaze-anchored) |
 
-The input and the output must be `.png`, `.jpg`, or `.jpeg`. Any other extension, including video, exits with code 2. The output cannot be the input file.
+Images are `.png`, `.jpg`, or `.jpeg`. Videos are `.mp4`, `.mov`, or `.mkv`. Any other extension exits with code 2. The input and the output must both be images or both be videos. The output cannot be the input file.
+
+### Image output
 
 The output is 8-bit RGB. EXIF orientation is applied to the pixels. Transparency, colour profiles, and other metadata are dropped.
+
+### Video output
+
+Video needs `ffmpeg` and `ffprobe` on `PATH`. If either is missing, the command exits with code 2.
+
+- The picture is 8-bit H.264 (`libx264`, CRF 18, 4:2:0, BT.709). It is encoded again even at severity 0, so it is not bit-exact.
+- Every audio stream is copied unchanged. If the output container cannot hold the audio codec, the command exits with code 4. Using the input's extension avoids that.
+- The frame rate becomes constant, at the average rate of the input. Frames are repeated or dropped only if the input rate varies.
+- Rotation is applied to the pixels, and non-square pixels become square. An odd width or height loses one pixel.
+- Subtitles and further video streams are dropped.
+- Untagged video that is at least 720 pixels high is read as BT.709.
+- HDR video (PQ or HLG) exits with code 2, because the filters assume standard dynamic range. Some phones record HDR by default.
 
 ## `vfvi enhance INPUT`
 
@@ -78,4 +92,4 @@ List registered conditions with a one-line description and the disclaimer.
 
 - Progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
 - Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer. An `enhance` report also has `backend`, which is `classic`.
-- Video will use the same commands (planned).
+- Video shows a progress bar when stderr is a terminal.

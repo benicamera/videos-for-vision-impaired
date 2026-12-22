@@ -4,7 +4,7 @@ Goal: produce a version of the media that is easier to perceive for a viewer wit
 
 ## Classic baseline
 
-Implemented for cataract on still images. It is deterministic, uses no AI, and gives FLUX results something to beat.
+Implemented for cataract on images and video. It is deterministic, uses no AI, and gives FLUX results something to beat.
 
 `Condition.enhance(frame, severity)` applies the inverse of `Condition.simulate`, so that the simulated view of the result comes close to the original. For cataract it undoes each simulation step in reverse order, with the same constants:
 
@@ -23,6 +23,8 @@ The inverse is not exact, for three reasons:
 - **The glow is estimated.** It is computed from the original image, not from the enhanced image that the viewer looks at. Areas that the enhancement pushes past the glare threshold cause new glare, which can widen strong edges in the simulated view at high severity.
 
 At severity 1, a bright and saturated photo can therefore end up no closer to the original than without enhancement.
+
+Video is processed frame by frame, with no smoothing over time. The contrast and sharpening steps also amplify noise and compression artefacts, which can flicker.
 
 The baseline is tuned to this simulation. A good score against the same simulation does not show that it helps a real viewer.
 

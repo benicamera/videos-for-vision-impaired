@@ -25,6 +25,7 @@ The cataract filters are implemented. `radial_mask`, `apply_scotoma`, `warp_disp
 - Work in **linear light** in every filter (convert from sRGB, convert back). Document where a primitive deliberately skips this.
 - Sizes (σ, radii) are relative to `min(H, W)` so results look the same at any resolution.
 - Anything stochastic takes an explicit `seed`. Displacement fields are generated **once per video** and reused every frame, so the distortion doesn't shimmer. Slow temporal drift is optional and is also seeded.
+- Video frames are filtered one by one. `adjust_contrast` uses the mean luminance of each frame, so a large bright object that enters the scene shifts the rest of the picture slightly.
 - Severity 0 must return the input unchanged (bit-exact for the identity path).
 - Order matters. Cataract: tint → contrast → blur → bloom → shadow crush. AMD: warp → contrast loss → scotoma.
 

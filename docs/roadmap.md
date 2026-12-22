@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract on still images. That covers M0 without CI, the image part of M1, and the cataract part of M2. `vfvi enhance` has a classic (non-AI) version for the same input, which is the baseline for M5.
+`vfvi simulate` works for cataract on images and video. That covers M0 without CI, M1, and the cataract part of M2. `vfvi enhance` has a classic (non-AI) version for the same input, which is the baseline for M5.
 
 ## Milestones
 
@@ -26,7 +26,8 @@ Resolve these with the owner before or during the milestone named.
 | 4 | Is there a budget cap per video? It drives the default of `--max-seconds`. | M3 |
 | 5 | Are there clinical advisers or user testers for validating the simulation parameters? | M2 |
 | 6 | Which `--backend` does `vfvi enhance` use by default once FLUX exists: `classic` (free) or `bfl` (paid)? | M3 |
-| 7 | Should audio be modified (e.g. audio description)? It is out of scope for now. | later |
+| 7 | How should HDR video be handled: tone-map it to SDR, or filter it in HDR? It is refused for now. | M2 |
+| 8 | Should audio be modified (e.g. audio description)? It is out of scope for now. | later |
 
 ## Out of scope (for now)
 
