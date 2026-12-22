@@ -94,8 +94,9 @@ def enhance(source: Path, *args: str, condition: str = "macular-degeneration") -
     ("condition", "args", "look", "focus"),
     [
         ("cataract", [], "photo", False),
+        ("macular-degeneration", [], "outline", False),
         ("macular-degeneration", ["--look", "outline"], "outline", False),
-        ("macular-degeneration", ["--focus"], "photo", True),
+        ("macular-degeneration", ["--focus"], "outline", True),
     ],
 )
 def test_image_is_edited_with_the_chosen_prompt(
@@ -130,7 +131,7 @@ def test_clip_is_edited_and_keeps_its_length_and_audio(
     assert result.exit_code == 0, result.stderr
     ((endpoint, body),) = flux.submitted
     assert endpoint == "/v1/flux-tools/video-edit-v1"
-    assert body["prompt"] == CONDITIONS["macular-degeneration"].enhancement_prompts(0.5)["photo"]
+    assert body["prompt"] == CONDITIONS["macular-degeneration"].enhancement_prompts(0.5)["outline"]
     before, after = streams(clip), streams(output)
     assert after["audio"]["codec_name"] == before["audio"]["codec_name"]
     for key in ("width", "height", "nb_read_frames"):
@@ -212,3 +213,11 @@ def test_flux_is_never_used_unless_asked_for(flux: FakeFlux, photo: Path) -> Non
     for command in ("simulate", "enhance"):
         assert CliRunner().invoke(app, [command, str(photo), "-c", "cataract"]).exit_code == 0
     assert flux.submitted == []
+
+
+def test_the_removed_photo_look_is_refused(flux: FakeFlux, photo: Path) -> None:
+    result = enhance(photo, "--look", "photo")
+
+    assert result.exit_code == 2
+    assert "outline" in result.stderr
+    assert not flux.submitted

@@ -85,8 +85,9 @@ def enhance(
         Backend, typer.Option(help="classic: free filters. bfl: FLUX, which costs money.")
     ] = Backend.classic,
     look: Annotated[
-        str, typer.Option(help="bfl only: photo, or outline for macular-degeneration.")
-    ] = "photo",
+        str | None,
+        typer.Option(help="bfl only: the prompt to use. Defaults to the condition's first look."),
+    ] = None,
     focus: Annotated[
         bool, typer.Option("--focus", help="bfl only: also remove distractions.")
     ] = False,
@@ -104,7 +105,7 @@ def enhance(
     """Offset a condition in an image or video, with free filters or with FLUX (paid)."""
     if backend is Backend.classic:
         with _exit_on_error():
-            if focus or dry_run or look != "photo":
+            if focus or dry_run or look is not None:
                 raise UserError("--look, --focus, and --dry-run need --backend bfl")
         _run(
             _enhancement_of,
@@ -121,6 +122,7 @@ def enhance(
         _check_severity(severity)
         output = _resolve_output(input_path, output_path, "_enh")
         prompts = condition.enhancement_prompts(severity, focus=focus)
+        look = next(iter(prompts)) if look is None else look
         if look not in prompts:
             raise UserError(
                 f"{condition.name} has no look '{look}' (choose from: {', '.join(prompts)})"

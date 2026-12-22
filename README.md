@@ -14,8 +14,39 @@ Supported conditions (initially):
 | Macular degeneration (central scotoma, distortion, lost contrast) | images and video | images and short clips, FLUX only |
 | Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video with classic filters, images and short clips with FLUX |
 
-> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. FLUX enhancement works for both conditions on images. For clips it has only been tried on the real API with one [3-second example](examples/README.md#flux-enhancement-of-a-clip).
+> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. FLUX enhancement works for both conditions on images. For clips it has only been tried on the real API with two short examples: a [3-second clip](examples/README.md#flux-enhancement-of-a-clip) and the [demo below](#demo-a-penalty-goal).
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
+
+## Demo: a penalty goal
+
+One 5-second clip through every mode. The effects differ a lot, and **FLUX can change what happens in the picture**, so compare each result with the original.
+
+![Six versions of the same penalty kick side by side: original, classic cataract filter, and four FLUX edits](examples/goal/overview.webp)
+
+<details>
+<summary>The same versions as seen with the condition (simulated)</summary>
+
+![The penalty kick blurred for cataract, and with a dark central spot for macular degeneration, before and after each enhancement](examples/goal/overview_simulated.webp)
+
+</details>
+
+| Version | Enhanced | Seen with the condition (simulated) |
+|---|---|---|
+| Original, for cataract | [video](examples/goal/original.mp4) | [video](examples/goal/sim_cataract.mp4) |
+| Original, for macular degeneration | [video](examples/goal/original.mp4) | [video](examples/goal/sim_macular-degeneration.mp4) |
+| Cataract, classic filters (free) | [video](examples/goal/classic_cataract.mp4) | [video](examples/goal/classic_cataract_sim.mp4) |
+| Cataract, FLUX | [video](examples/goal/flux_cataract.mp4) | [video](examples/goal/flux_cataract_sim.mp4) |
+| Cataract, FLUX with `--focus` | [video](examples/goal/flux_cataract_focus.mp4) | [video](examples/goal/flux_cataract_focus_sim.mp4) |
+| Macular degeneration, `outline` | [video](examples/goal/flux_md_outline.mp4) | [video](examples/goal/flux_md_outline_sim.mp4) |
+| Macular degeneration, `outline` with `--focus` | [video](examples/goal/flux_md_outline_focus.mp4) | [video](examples/goal/flux_md_outline_focus_sim.mp4) |
+
+What we saw in single frames (one run each):
+
+- `outline` with `--focus` is the clearest: the crowd and adverts are gone, players have dark edges, and shirt colours stay.
+- `outline` without `--focus` changes Ecuador's yellow shirts to light blue.
+- Without `--focus`, FLUX changes little for cataract.
+
+Source: [2022 FIFA World Cup's first goal](https://commons.wikimedia.org/wiki/File:2022_FIFA_World_Cup's_first_goal_by_Enner_Valencia_of_Ecuador_against_Qatar.webm) by Mehr News Agency, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), trimmed and edited. [Details and commands](examples/README.md#penalty-goal-every-mode).
 
 ## Usage
 

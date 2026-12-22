@@ -23,6 +23,7 @@ class Condition(Protocol):
 
     def enhancement_prompts(self, severity: float, *, focus: bool = False) -> Mapping[str, str]:
         """Return the FLUX edit prompts that offset this condition, by the name of their look.
+        The first look is the default.
 
         With `focus`, they also remove distractions from the main action.
         """
