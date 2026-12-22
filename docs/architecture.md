@@ -33,7 +33,7 @@ core/
   pipeline.py   runs a frame transform over a stream in parallel threads; planned: FLUX stages
   config.py     planned: pydantic models: RunConfig, Severity, paths
 conditions/
-  base.py       condition protocols (see below), and what conditions share: the disclaimer, severity helpers, and the end of every prompt
+  base.py       condition protocols (see below), and what conditions share: the disclaimer and severity helpers
   registry.py   name → Condition
   cataract.py
   macular_degeneration.py
@@ -41,7 +41,7 @@ simulation/
   filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush, the inverses of blur and glare, desaturation, radial mask, blend, warp
 enhancement/
   flux_bfl.py   FluxBackend, the BFL API client (submit, poll, download)
-  prompts.py    FOCUS_PROMPT, which does not depend on a condition
+  prompts.py    what prompts share: edit_prompt and FOCUS_PROMPT
   backend.py    planned: EnhancementBackend protocol
   fake.py       planned: deterministic test backend
   segments.py   planned: scene-aware segmentation and stitching
@@ -58,7 +58,7 @@ class Condition(Protocol):
     disclaimer: str
 
     def simulate(self, frame: Frame, severity: float) -> Frame: ...
-    def enhancement_prompts(self, severity: float) -> Mapping[str, str]: ...  # for FLUX, by look
+    def enhancement_prompts(self, severity: float, *, focus: bool = False) -> Mapping[str, str]: ...
 
 
 class EnhanceableCondition(Condition, Protocol):  # cataract only so far

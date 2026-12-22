@@ -60,7 +60,7 @@ Images go through FLUX 3.1 Image with the same prompts (`FluxBackend.enhance_ima
 Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Every condition has `photo`. No command uses the prompts yet. `docs/flux-integration.md` shows how to use them from Python.
 
 - **What changes.** The prompt names visual properties, such as edges, contrast, and hues. It does not name the disease.
-- **What stays.** Every prompt of a condition ends with the same sentence, `KEEP_THE_REST` in `conditions/base.py`. It covers people, faces, objects, on-screen text, framing, motion, and timing.
+- **What stays.** Every prompt of a condition ends with the same sentence, which `edit_prompt` in `enhancement/prompts.py` adds. It covers people, faces, objects, on-screen text, framing, motion, and timing.
 - **Severity.** `strength(severity)` picks one of three words: subtle, moderate, or strong. Severity 0 gives the subtle prompt.
 - **Wording.** Phrasing is positive only, because FLUX has no negative prompts. The same text serves stills and clips, so it never says "video 1" or "image 1". The FLUX 3.1 Video endpoint would need that wording.
 
@@ -74,7 +74,9 @@ Implemented. Each condition builds its own prompts in `enhancement_prompts(sever
 
 `FOCUS_PROMPT` in `enhancement/prompts.py` does not depend on a condition or a severity. It removes clutter, bystanders, and background objects that are unrelated to the main action, and calms the rest of the background.
 
-It is the one exception to the faithfulness goal above, because it takes content out of the picture. FLUX decides what the main action is, so it can remove something that matters, such as a hazard or a person. Compare each result with the source.
+`enhancement_prompts(severity, focus=True)` combines it with each look of a condition. The combined prompts remove the distractions, apply the look, and keep only the main action as in the source. They have not been tried on the real API yet.
+
+Removing distractions is the one exception to the faithfulness goal above, because it takes content out of the picture. FLUX decides what the main action is, so it can remove something that matters, such as a hazard or a person. Compare each result with the source.
 
 ### Trial results
 

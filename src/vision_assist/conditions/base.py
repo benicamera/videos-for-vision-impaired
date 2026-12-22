@@ -11,12 +11,6 @@ DISCLAIMER = (
     "This tool is not a medical device and must not be used for diagnosis."
 )
 
-KEEP_THE_REST = (
-    "Keep everything else exactly as in the source: the people, their faces, the objects, "
-    "the wording of on-screen text, the framing, the motion, and the timing."
-)
-"""The end of every prompt of a condition. FLUX has no negative prompts, so it says what stays."""
-
 
 class Condition(Protocol):
     name: str
@@ -27,8 +21,11 @@ class Condition(Protocol):
         """Return a new frame as seen at `severity`, from 0 (unchanged) to 1 (strongest)."""
         ...
 
-    def enhancement_prompts(self, severity: float) -> Mapping[str, str]:
-        """Return the FLUX edit prompts that offset this condition, by the name of their look."""
+    def enhancement_prompts(self, severity: float, *, focus: bool = False) -> Mapping[str, str]:
+        """Return the FLUX edit prompts that offset this condition, by the name of their look.
+
+        With `focus`, they also remove distractions from the main action.
+        """
         ...
 
 

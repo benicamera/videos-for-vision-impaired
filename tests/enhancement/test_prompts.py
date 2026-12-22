@@ -10,10 +10,11 @@ from vision_assist.enhancement.prompts import FOCUS_PROMPT
 NEGATIVE = re.compile(r"\b(no|not|never|none|without|avoid|don't)\b", re.IGNORECASE)
 
 PROMPTS = {"focus": FOCUS_PROMPT} | {
-    f"{name} {look} {severity}": prompt
+    f"{name} {look} {severity}{' focus' if focus else ''}": prompt
     for name, condition in CONDITIONS.items()
     for severity in (0.0, 0.5, 1.0)
-    for look, prompt in condition.enhancement_prompts(severity).items()
+    for focus in (False, True)
+    for look, prompt in condition.enhancement_prompts(severity, focus=focus).items()
 }
 
 
@@ -34,3 +35,12 @@ def test_every_condition_has_a_photo_look(condition: Condition) -> None:
 
 def test_macular_degeneration_also_has_an_outline_look() -> None:
     assert set(CONDITIONS["macular-degeneration"].enhancement_prompts(0.5)) == {"photo", "outline"}
+
+
+@pytest.mark.parametrize("condition", CONDITIONS.values(), ids=CONDITIONS.keys())
+def test_only_focus_asks_to_remove_something(condition: Condition) -> None:
+    plain = condition.enhancement_prompts(0.5)
+    focused = condition.enhancement_prompts(0.5, focus=True)
+    assert plain.keys() == focused.keys()
+    assert not any("Remove" in prompt for prompt in plain.values())
+    assert all("Remove clutter" in prompt for prompt in focused.values())
