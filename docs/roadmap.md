@@ -1,0 +1,31 @@
+# Roadmap
+
+## Milestones
+
+1. **M0 Scaffold:** `pyproject.toml`, `uv`, `ruff`, `mypy`, `pytest`, CI, the `vfvi --help` skeleton.
+2. **M1 Media I/O:** ffprobe/ffmpeg decode and encode with audio re-mux, image support, atomic output writes.
+3. **M2 Simulation:** the filter primitives, the cataract and AMD conditions, `vfvi simulate`, golden and property tests.
+4. **M3 Enhancement (video):** the BFL backend (Video Edit, 3.1 Video), the fake backend, prompts, the cache, `--dry-run`, segmentation and stitching, `vfvi enhance` on clips.
+5. **M4 Enhancement (images and preview):** image-edit backend, keyframe-propagation preview mode, upscale step, cross-segment colour matching, run reports.
+6. **M5 Compare and evaluation:** `vfvi compare`, the metrics from `docs/enhancement.md`, an evaluation script over a small test set.
+7. **M6 Extras:** more conditions (glaucoma, colour-vision deficiency), a local FLUX.2 [dev] backend, batch mode.
+
+## Open questions
+
+Resolve these with the owner before or during the milestone named.
+
+| # | Question | Needed by |
+|---|---|---|
+| 1 | FLUX Video Edit (≤ 15 s, 720p out, no seed) vs FLUX 3.1 Video (≤ 20 s, references) as the default backend: which fits the quality bar? Needs a trial on real clips. | M3 |
+| 2 | Is real-time or near-real-time processing a goal, or is offline batch fine? | M4 |
+| 3 | Who is the target viewer: the impaired person directly (an accessibility player), or content creators who preview their material? | M2 |
+| 4 | Is there a budget cap per video? It drives the default of `--max-seconds`. | M3 |
+| 5 | Are there clinical advisers or user testers for validating the simulation parameters? | M2 |
+| 6 | Should audio be modified (e.g. audio description)? It is out of scope for now. | later |
+
+## Out of scope (for now)
+
+- Real-time player or browser extension
+- Audio description
+- Medical claims or diagnosis
+- Training or fine-tuning models
