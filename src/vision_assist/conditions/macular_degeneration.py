@@ -39,11 +39,12 @@ class MacularDegeneration:
 
     def enhancement_prompt(self, severity: float) -> str:
         return (
-            f"Apply a {strength(severity)} visibility restyle to the whole scene. "
-            "Draw bold outlines around people and objects, and make thin lines thicker. "
-            "Render the scene in large, simple shapes, with smooth surfaces in place of fine "
-            "texture. "
-            "Separate each subject from its background with a clear step between light and dark. "
+            f"Apply a {strength(severity)} visibility enhancement to the whole scene, as a "
+            "realistic photograph with natural materials and lighting. "
+            "Make the edges of people and objects crisp and high in contrast. "
+            "Brighten each main subject and darken the background directly behind it, so that it "
+            "stands out clearly. "
+            "Calm the fine texture in the background. "
             "Make the colours richer. "
             f"{KEEP_THE_REST}"
         )
