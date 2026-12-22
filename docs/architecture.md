@@ -1,6 +1,6 @@
 # Architecture
 
-**Implemented:** `simulate` for cataract and macular degeneration, and the classic `enhance` for cataract, on images and video. Both follow the left branch of the diagram (1, 2, 3a, 6, 7), and `enhance` calls `EnhanceableCondition.enhance` in stage 3a. `FluxBackend` can edit one image or one clip (4b) from Python, but no command calls it. Everything marked *planned* below, the FLUX stages 3b and 5b, and FLUX in the CLI do not exist yet.
+**Implemented:** `simulate` for cataract and macular degeneration, and the classic `enhance` for cataract, on images and video. Both follow the left branch of the diagram (1, 2, 3a, 6, 7), and `enhance` calls `EnhanceableCondition.enhance` in stage 3a. With `--backend bfl`, `enhance` sends one image or one clip of at most 15 s to FLUX (4b). Everything marked *planned* below and the FLUX stages 3b and 5b do not exist yet.
 
 ## Pipeline
 
@@ -41,6 +41,7 @@ simulation/
   filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush, the inverses of blur and glare, desaturation, radial mask, blend, warp
 enhancement/
   flux_bfl.py   FluxBackend, the BFL API client (submit, poll, download)
+  flux_run.py   limits, dry-run text, and file handling for `enhance --backend bfl`
   prompts.py    what prompts share: edit_prompt and FOCUS_PROMPT
   backend.py    planned: EnhancementBackend protocol
   fake.py       planned: deterministic test backend

@@ -110,8 +110,10 @@ def read_frames(video: VideoInfo) -> Generator[Frame, None, None]:
             process.wait()
 
 
-def write_video(path: Path, frames: Iterable[Frame], source: VideoInfo) -> None:
-    """Encode `frames` as H.264 at the frame rate of `source`, with the audio of `source`."""
+def write_video(
+    path: Path, frames: Iterable[Frame], source: VideoInfo, *, audio: bool = True
+) -> None:
+    """Encode `frames` as H.264 at the frame rate of `source`, with its audio if `audio`."""
     frames = iter(frames)
     first = next(frames)
     height, width = first.shape[:2]
@@ -120,7 +122,9 @@ def write_video(path: Path, frames: Iterable[Frame], source: VideoInfo) -> None:
 
     command = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24"]
     command += ["-s", f"{width}x{height}", "-r", str(source.fps), "-i", "pipe:0"]
-    command += ["-i", f"file:{source.path}", "-map", "0:v:0", "-map", "1:a?", "-c:a", audio_codec]
+    if audio:
+        command += ["-i", f"file:{source.path}", "-map", "1:a?", "-c:a", audio_codec]
+    command += ["-map", "0:v:0"]
     command += ["-vf", f"scale=out_color_matrix=bt709:out_range=tv:{_SCALE_FLAGS},format=yuv420p"]
     command += ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
     command += ["-c:v", "libx264", "-crf", "18", "-f", _MUXERS[suffix]]

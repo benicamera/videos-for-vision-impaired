@@ -30,7 +30,7 @@ The baseline is tuned to this simulation. A good score against the same simulati
 
 ## FLUX approach
 
-The API client and the prompts exist (`docs/flux-integration.md` and "Prompts" below). The rest of this document describes planned work.
+`vfvi enhance --backend bfl` edits one image or one clip of at most 15 s with the prompts below. No clip has been tried on the real API yet. Sections marked *planned* do not exist yet.
 
 1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX Video Edit (default) or FLUX 3.1 Video, with a prompt describing the target look and what must stay unchanged.
 2. **Conservative by default.** Prompts say what to keep ("keep the camera, framing, timing, faces and on-screen text exactly as in the source").
@@ -57,7 +57,7 @@ Images go through FLUX 3.1 Image with the same prompts (`FluxBackend.enhance_ima
 
 ## Prompts
 
-Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Every condition has `photo`. No command uses the prompts yet. `docs/flux-integration.md` shows how to use them from Python.
+Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Every condition has `photo`. `vfvi enhance --backend bfl --look photo` uses them, and `--focus` adds the removal of distractions. `docs/flux-integration.md` shows how to use them from Python.
 
 - **What changes.** The prompt names visual properties, such as edges, contrast, and hues. It does not name the disease.
 - **What stays.** Every prompt of a condition ends with the same sentence, which `edit_prompt` in `enhancement/prompts.py` adds. It covers people, faces, objects, on-screen text, framing, motion, and timing.

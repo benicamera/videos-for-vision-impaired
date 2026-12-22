@@ -13,7 +13,7 @@ Simulation also serves as the evaluation baseline for enhancement.
 
 ## Status
 
-`vfvi simulate` works for **cataract** and **macular degeneration**, and the classic (non-AI) `vfvi enhance` for **cataract**. Both take **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). A Python client for the FLUX image and video edit endpoints (`enhancement/flux_bfl.py`) and the FLUX prompts (at least one per condition, plus one that removes distractions) also work, but no command uses them yet. Everything else in the docs is planned: FLUX in `vfvi enhance` (with `--dry-run`, `--max-seconds`, segmentation, and the cache), classic enhancement for macular degeneration, `--gaze`, `--seed`, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
+`vfvi simulate` works for **cataract** and **macular degeneration**, and the classic (non-AI) `vfvi enhance` for **cataract**. Both take **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). `vfvi enhance --backend bfl` edits an image or a clip of at most 15 s with FLUX (paid) for both conditions. Everything else in the docs is planned: longer video in FLUX (segmentation), the FLUX cache, classic enhancement for macular degeneration, `--gaze`, `--seed`, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
 
 ## Where to look (read before acting)
 

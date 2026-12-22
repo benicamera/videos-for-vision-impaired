@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting and runs the tests. That covers M0, M1, and M2 without golden tests. `vfvi enhance` has a classic (non-AI) version for cataract, which is the baseline for M5. From M3 and M4, the Python client for FLUX Video Edit and FLUX 3.1 Image and the prompts exist. No command uses them yet. Each prompt has had a trial on one still (see `docs/enhancement.md`), and no clip has been tried. The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
+`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting and runs the tests. That covers M0, M1, and M2 without golden tests. `vfvi enhance` has a classic (non-AI) version for cataract, which is the baseline for M5. From M3 and M4, the Python client for FLUX Video Edit and FLUX 3.1 Image and the prompts exist. `vfvi enhance --backend bfl` uses them for one image or one clip of at most 15 s, with `--dry-run` and `--max-seconds`. Each prompt has had a trial on one still (see `docs/enhancement.md`), and no clip has been tried. The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
 
 ## Milestones
 
@@ -26,7 +26,7 @@ Resolve these with the owner before or during the milestone named.
 | 4 | Is there a budget cap per video? It drives the default of `--max-seconds`. | M3 |
 | 5 | Are there clinical advisers or user testers for validating the simulation parameters? | M2 |
 | 9 | Which macular degeneration prompt helps more, `photo` or `outline`? Both stay until the owner has tried them with patients. | M3 |
-| 6 | Which `--backend` does `vfvi enhance` use by default once FLUX exists: `classic` (free) or `bfl` (paid)? | M3 |
+| 6 | Which `--backend` does `vfvi enhance` use by default: `classic` (free, the default for now) or `bfl` (paid)? | M3 |
 | 7 | How should HDR video be handled: tone-map it to SDR, or filter it in HDR? It is refused for now. | M2 |
 | 8 | Should audio be modified (e.g. audio description)? It is out of scope for now. | later |
 

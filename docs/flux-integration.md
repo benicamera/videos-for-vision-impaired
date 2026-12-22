@@ -41,7 +41,7 @@ A numeric `Retry-After` header sets a longer wait, up to 60 seconds.
 
 - Video is billed **per second of output** (credits, 1 credit = $0.01). 3.1 Video rates vary by `mode`, by whether `references` are used (video edits count as reference-to-video), and by resolution class. Exact rates are on https://docs.bfl.ai/quick_start/pricing and change over time, and launch discounts apply. Never hard-code prices, and read them from config or the pricing page.
 - Moderated and failed requests are not charged. With `duration: "auto"`, up to 20 s is reserved at submit and settled to the actual length.
-- Planned: `--dry-run` computes segment count and total seconds and prints an estimate from a configurable rate table without calling the API. `--max-seconds` is a hard cap.
+- `vfvi enhance --backend bfl --dry-run` prints the segment count, the seconds, and an estimate from `--rate`, without calling the API. `--max-seconds` is a hard cap.
 
 ## Prompting rules
 
@@ -53,7 +53,7 @@ A numeric `Retry-After` header sets a longer wait, up to 60 seconds.
 
 ## Use from Python
 
-> **Every call costs money.** The library has no spending cap and no dry run. `--dry-run` and `--max-seconds` come with the CLI integration.
+> **Every call costs money.** The library has no spending cap and no dry run. The CLI has both (see `docs/cli.md`).
 
 ```python
 from pathlib import Path
