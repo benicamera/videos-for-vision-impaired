@@ -70,7 +70,7 @@ uv run vfvi simulate examples/goal/original.mp4 -c macular-degeneration -s 0.6 -
 uv run vfvi enhance examples/goal/original.mp4 -c cataract -s 0.6 -o examples/goal/classic_cataract.mp4
 ```
 
-These need `BFL_API_KEY` and **cost money**. FLUX gives a slightly different result each time:
+These need `BFL_API_KEY` and **cost money**. FLUX gives a slightly different result each time. The `--focus` clips here were made before focus mode zoomed in, and all of them before FLUX got style images, so the same commands now give a different picture. In a later trial, FLUX refused this clip as protected content:
 
 ```bash
 uv run vfvi enhance examples/goal/original.mp4 -c cataract -s 1 --backend bfl -o examples/goal/flux_cataract.mp4
@@ -88,3 +88,5 @@ The simulations are approximations. They are not medical devices and must not be
 `warehouse.mp4` is cut from `worker-zone-detection.mp4` in Intel's [sample-videos](https://github.com/intel-iot-devkit/sample-videos), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: seconds 3 to 6 only, scaled to 1280x720, 24 fps, no audio. `warehouse_enhanced_outline.mp4` and `warehouse_enhanced_cataract.mp4` are AI edits of that cut, made with FLUX. `warehouse_comparison.mp4` and `warehouse_comparison.gif` show the cut and the edit for macular degeneration side by side. The same licence and credit apply to all of them.
 
 `goal/original.mp4` is seconds 8.5 to 13.5 of the 480p version of [2022 FIFA World Cup's first goal](https://commons.wikimedia.org/wiki/File:2022_FIFA_World_Cup's_first_goal_by_Enner_Valencia_of_Ecuador_against_Qatar.webm) by Mehr News Agency (Mehdi Mortazavian), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: trimmed and re-encoded. The other files in `goal/` are filtered or AI-edited (FLUX) versions of it, and the same licence and credit apply. Some FLUX edits fade or remove the on-screen Mehr News logo. The licence is the agency's own and may not cover FIFA's rights in the match.
+
+The style images `1_warehouse.jpg` in `src/vision_assist/conditions/styles/` are AI edits of a frame of `warehouse.mp4`, made with FLUX, so the same licence and credit apply. The other style images there were generated with FLUX.

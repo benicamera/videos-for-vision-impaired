@@ -1,8 +1,10 @@
 """The interfaces that conditions implement, and what conditions share."""
 
 from collections.abc import Mapping
+from pathlib import Path
 from typing import Protocol, runtime_checkable
 
+from vision_assist.enhancement.styles import Style
 from vision_assist.frames import Frame
 
 DISCLAIMER = (
@@ -11,11 +13,15 @@ DISCLAIMER = (
     "This tool is not a medical device and must not be used for diagnosis."
 )
 
+STYLES = Path(__file__).parent / "styles"
+
 
 class Condition(Protocol):
     name: str
     description: str
     disclaimer: str
+    style: Style
+    """What every FLUX edit for this condition gets as style references."""
 
     def simulate(self, frame: Frame, severity: float) -> Frame:
         """Return a new frame as seen at `severity`, from 0 (unchanged) to 1 (strongest)."""
@@ -25,7 +31,7 @@ class Condition(Protocol):
         """Return the FLUX edit prompts that offset this condition, by the name of their look.
         The first look is the default.
 
-        With `focus`, they also remove distractions from the main action.
+        With `focus`, they also remove distractions and zoom in on the main action.
         """
         ...
 

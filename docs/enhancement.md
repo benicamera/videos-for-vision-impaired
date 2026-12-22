@@ -30,19 +30,19 @@ The baseline is tuned to this simulation. A good score against the same simulati
 
 ## FLUX approach
 
-`vfvi enhance --backend bfl` edits one image or one clip of at most 15 s with the prompts below. The three condition prompts have been tried on one clip on the real API (see "Trial results"). Sections marked *planned* do not exist yet.
+`vfvi enhance --backend bfl` edits one image or one clip of at most 15 s with the prompts below. The prompts have been tried on two short clips on the real API (see "Trial results"). Sections marked *planned* do not exist yet.
 
-1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX Video Edit (default) or FLUX 3.1 Video, with a prompt describing the target look and what must stay unchanged.
+1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX 3.1 Video, with the style images of the condition and a prompt describing the target look and what must stay unchanged.
 2. **Conservative by default.** Prompts say what to keep ("keep the camera, framing, timing, faces and on-screen text exactly as in the source").
 3. **Deterministic post-processing** (sharpen, local contrast / CLAHE, tone-mapping, optional upscale) applied after the model, driven by `Condition.enhancement_params`. This is cheap, always available, and doubles as the `--backend fake` behaviour.
 
 ## Pipeline for video (planned)
 
-1. **Segment** the input at scene changes, with every segment ≤ 15 s (Video Edit limit; ≤ 20 s for 3.1 Video). Very short tails (< 17 frames at 24 fps) are merged into the previous segment.
+1. **Segment** the input at scene changes, with every segment ≤ 15 s (3.1 Video takes 5 to 20 s). Very short tails (< 17 frames at 24 fps) are merged into the previous segment.
 2. **Normalise** each segment (24 fps, no larger than needed, H.264 mp4) and keep the original audio track aside.
 3. **Edit** each segment via the backend (cached, bounded concurrency).
 4. **Stitch** the edited segments with ffmpeg; resample to the source frame rate if required; restore original audio if the backend altered or dropped it.
-5. **Post-process** and optionally **upscale** (the Video Edit output is capped at 720p).
+5. **Post-process** and optionally **upscale** (the output has about 720p).
 6. **Report**: segments, prompts, billed seconds, cache hits, fallbacks.
 
 Cross-segment consistency is the main risk: the same character or scene can look slightly different between segments. Mitigations: cut at scene changes only; use identical prompts per run; apply a shared tone curve or colour match across segments in post.
@@ -57,25 +57,41 @@ Images go through FLUX 3.1 Image with the same prompts (`FluxBackend.enhance_ima
 
 ## Prompts
 
-Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Cataract has `photo` and macular degeneration has `outline`. `vfvi enhance --backend bfl` uses the first look of a condition unless `--look` names another, and `--focus` adds the removal of distractions. `docs/flux-integration.md` shows how to use them from Python.
+Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Cataract has `photo` and macular degeneration has `outline`. `vfvi enhance --backend bfl` uses the first look of a condition unless `--look` names another, and `--focus` adds the removal of distractions and a zoom on the action. `docs/flux-integration.md` shows how to use them from Python.
 
 - **What changes.** The prompt names visual properties, such as edges, contrast, and hues. It does not name the disease.
-- **What stays.** Every prompt of a condition ends with the same sentence, which `edit_prompt` in `enhancement/prompts.py` adds. It covers people, faces, objects, on-screen text, framing, motion, and timing.
+- **What stays.** Every prompt of a condition ends with the same sentence, which `edit_prompt` in `enhancement/prompts.py` adds. It covers people, faces, objects, on-screen text, framing, motion, and timing. With `focus`, it covers the main action only and leaves out the framing.
 - **Severity.** `strength(severity)` picks one of three words: subtle, moderate, or strong. Severity 0 gives the subtle prompt.
-- **Wording.** Phrasing is positive only, because FLUX has no negative prompts. The same text serves stills and clips, so it never says "video 1" or "image 1". The FLUX 3.1 Video endpoint would need that wording.
+- **Wording.** Phrasing is positive only, because FLUX has no negative prompts. The same text serves stills and clips, so it never says "video 1" or "image 1". `Style` in `enhancement/styles.py` puts that wording in front.
 
 | Condition | Look | What the prompt asks for |
 |---|---|---|
 | Cataract | `photo` | local contrast, crisp edges, clear blues and greens against the yellow tint, toned-down highlights, lifted shadows |
 | Macular degeneration | `outline` | bold outlines, thicker lines, large simple shapes, smooth surfaces, light and dark separation, richer colours |
 
-### Removing distractions
+### Style images
 
-`FOCUS_PROMPT` in `enhancement/prompts.py` does not depend on a condition or a severity. It removes clutter, bystanders, and background objects that are unrelated to the main action, and calms the rest of the background.
+Every FLUX edit, of a still or a clip, with or without `--focus`, gets three static style images of its condition from `src/vision_assist/conditions/styles/`. They show the target look better than words do. The prompt calls them style references only and takes all content, text, and the time of day from the source.
 
-`enhancement_prompts(severity, focus=True)` combines it with each look of a condition. The combined prompts remove the distractions, apply the look, and keep only the main action as in the source.
+| Image | Scene | Why |
+|---|---|---|
+| `1_warehouse.jpg` | a worker from behind, in even indoor light | a typical wide shot, from a frame of `examples/warehouse.mp4` |
+| `2_street.jpg` | a cyclist at night, with lamps | keeps dark scenes dark |
+| `3_kitchen.jpg` | two people close up, at a window | shows faces and skin |
 
-Removing distractions is the one exception to the faithfulness goal above, because it takes content out of the picture. FLUX decides what the main action is, so it can remove something that matters, such as a hazard or a person. Compare each result with the source.
+The scenes are the same for both conditions, so only the look differs. Three is a compromise: with one image, FLUX also copied its lighting (see "Trial results"). The street and the kitchen were generated with FLUX and show no real people. The signs in the street are blank, so that they suggest no text.
+
+All six are FLUX 3.1 Image edits of plain source photos with the prompt of the condition at severity 1 and its first look, without style images. So they show the strongest look, at every `--severity`. Severity itself only picks the word in the prompt (see "Severity" above), so a low severity can still give a strong result. This is untested: all trials ran at severity 1.
+
+To change the style, replace the `.jpg` files of a condition. A request takes at most 8 references for a clip and 10 images for a still, including the source.
+
+### Focus: removing distractions and zooming in
+
+`FOCUS_PROMPT` in `enhancement/prompts.py` does not depend on a condition or a severity. It removes clutter, bystanders, and background objects that are unrelated to the main action, and calms the rest of the background. It then zooms in on the main action, so that the action fills most of the picture, and asks for a smooth camera that keeps it in view.
+
+`enhancement_prompts(severity, focus=True)` combines it with each look of a condition. The combined prompts remove the distractions, zoom in, apply the look, and keep only the main action as in the source.
+
+Focus is the one exception to the faithfulness goal above: it takes content out of the picture and changes the framing. FLUX decides what the main action is, so it can remove or crop out something that matters, such as a hazard or a person. The closer view also makes FLUX redraw detail that is small in the source. Compare each result with the source.
 
 ### Trial results
 
@@ -83,6 +99,8 @@ Trial of the condition prompts, 2026-12-22: one still (`examples/rocket.jpg`), o
 
 - **Cataract:** the glare around the lamps is gone, the sky and towers are clearer, and the layout is unchanged.
 - **Macular degeneration, `outline`:** the outlines are bold and the layout is unchanged, but the photo turned into a cartoon.
+
+The focus trials below used the prompts from before the zoom was added, except the last one.
 
 Trial of `FOCUS_PROMPT`, same day: one edit of COCO val2017 image 171382, a skateboarder on a busy street. The skateboarder and the board look unchanged. All pedestrians, taxis, signs, and traffic lights are gone, and so are the buildings: a plain grey background replaced the street. The viewer can no longer tell where the scene takes place.
 
@@ -109,7 +127,35 @@ Trial of both prompts, with and without `focus`, on a second clip (`examples/goa
 - **Cataract with `focus`:** the crowd and adverts are replaced by grass, and the on-screen logo fades.
 - **`outline` with `focus`:** the crowd and adverts are gone, shirt colours stay, and the players have dark edges. The clearest result of the four.
 
-Longer clips are untested.
+Trial of the zoom, same day: one `outline` run with `focus` on the same clip, at severity 1.
+
+- **Larger players:** they fill much more of the picture, with dark edges and clear shirt colours.
+- **Not faithful:** the goal, the goalkeeper, and the penalty kick are gone. FLUX zoomed in on the players waiting at the edge of the area and redrew them in positions, poses, and shirt numbers that the source does not show. The viewer cannot tell that a goal is scored.
+
+All clip trials above used FLUX Video Edit, without style images.
+
+Trials of the style images, same day, one run each at severity 1. RMS contrast is measured in the simulated view at severity 0.6.
+
+With one style image (the warehouse) and FLUX 3.1 Video, on `examples/goal/original.mp4`:
+
+| Condition | Source | Video Edit | 3.1 Video, no style image | 3.1 Video, one style image |
+|---|---|---|---|---|
+| Cataract | 11.0 | 11.1 | 14.2 | 17.3 |
+| Macular degeneration, `outline` | 26.3 | 41.0 | 35.2 | 38.8 |
+
+- **Cataract:** the kick, the goal, and the shirt colours are kept. The picture is darker and cropped a little.
+- **`outline`:** the outlines are clear and the shirt colours stay. Without the style image there are almost no outlines. FLUX invented raised arms for players of both teams.
+- **`outline` with `focus`:** the zoom follows the penalty into the goal, and the kick, the dive, and the goal match the source. Some raised arms and the shirt numbers are invented. There was no run without the style image to compare with.
+- **Still (`examples/rocket.jpg`):** dusk became daytime for cataract, and FLUX invented the letters "ISS" on the rocket for `outline`.
+
+With the final prompt and a first set of three style images. That set showed the same scenes, but was refined with other prompts. The set in the package has only been tried on `examples/rocket.jpg`, where dusk stays dusk as well:
+
+- **Still (`examples/rocket.jpg`):** dusk stays dusk, and there are no invented letters.
+- **`examples/warehouse.mp4`, `outline` with `focus`:** the walk, the pose, and the layout match. The outlines are bold and the floor is calm. Half of the hazard tape lost its stripes, because the style image had the same fault. The current one has all its stripes, but the run was not repeated.
+- **`examples/warehouse.mp4`, cataract:** faithful, with crisper edges, but the contrast in the simulated view does not improve (22.9, source 23.9, Video Edit 25.7).
+- **`examples/goal/original.mp4`:** FLUX refused both runs as "Protected Content", although it had accepted the clip before. Refused runs are not charged. The effect of three style images on this clip is therefore unknown.
+
+The warehouse is also the scene of a style image, so a clip of another scene would be a better test. Longer clips are untested.
 
 A change to a prompt changes the results, and later the cache keys.
 

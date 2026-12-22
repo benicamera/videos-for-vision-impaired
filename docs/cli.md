@@ -44,7 +44,7 @@ Counteract the given condition. The default is classic filters: no network, dete
 | Flag | Default | Meaning |
 |---|---|---|
 | `-c/--condition` | required | `cataract` or `macular-degeneration`. The classic filters support only `cataract` and exit with code 2 for the other |
-| `-s/--severity` | `0.5` | float 0–1: the severity to counteract. FLUX has three steps, and 0 is still a subtle, paid edit |
+| `-s/--severity` | `0.5` | float 0–1: the severity to counteract. FLUX has three steps, and 0 is still a paid edit. Its style images always show severity 1, so a low severity may still look strong |
 | `-o/--output` | `<input>_enh.<ext>` | as above |
 
 The rules for file types, image output, and video output are the same as for `simulate`.
@@ -55,10 +55,10 @@ The rules for file types, image output, and video output are the same as for `si
 |---|---|---|
 | `--backend` | `classic` | `classic` \| `bfl`. **`bfl` is FLUX and costs money** |
 | `--look` | the condition's only look | which prompt of the condition to use: `photo` for `cataract`, `outline` for `macular-degeneration` |
-| `--focus` | off | also remove distractions. Compare the result with the source, because FLUX decides what a distraction is |
+| `--focus` | off | also remove distractions and zoom in on the main action. Compare the result with the source, because FLUX decides what the main action is |
 | `--dry-run` | off | print the number of segments, the seconds, and the estimated cost. Sends nothing and needs no key |
 | `--rate` | none | credits per image, or per second of video, for the estimate of `--dry-run`. Prices are on https://docs.bfl.ai/quick_start/pricing |
-| `--max-seconds` | `60` | refuse a longer video. FLUX itself takes at most 15 s, and longer video is not split yet |
+| `--max-seconds` | `60` | refuse a video that is billed for longer. FLUX bills whole seconds and at least 5. We send at most 15 s, and longer video is not split yet |
 
 `--look`, `--focus`, and `--dry-run` exit with code 2 without `--backend bfl`.
 
@@ -88,4 +88,4 @@ List registered conditions with a one-line description and the disclaimer.
 ## Output conventions
 
 - Video progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
-- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer. An `enhance` report also has `backend`, which is `classic` or `bfl`. For `bfl` it also has the look, the focus setting, and the full prompt.
+- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer. An `enhance` report also has `backend`, which is `classic` or `bfl`. For `bfl` it also has the look, the focus setting, the names of the style images, and the full prompt.

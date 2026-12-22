@@ -4,8 +4,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Self
 
-from vision_assist.conditions.base import DISCLAIMER, lerp, strength
+from vision_assist.conditions.base import DISCLAIMER, STYLES, lerp, strength
 from vision_assist.enhancement.prompts import edit_prompt
+from vision_assist.enhancement.styles import Style
 from vision_assist.frames import Frame
 from vision_assist.simulation.filters import (
     adjust_contrast,
@@ -48,6 +49,11 @@ class Cataract:
     name = "cataract"
     description = "A clouded lens adds blur, haze, a yellow tint, glare, and darker shadows."
     disclaimer = DISCLAIMER
+    style = Style.from_folder(
+        STYLES / "cataract",
+        "their crisp edges and high local contrast, their neutral whites, their clear, saturated "
+        "colours, and their readable shadows",
+    )
 
     def simulate(self, frame: Frame, severity: float) -> Frame:
         if severity == 0:

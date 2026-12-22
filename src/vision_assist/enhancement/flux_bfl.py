@@ -6,7 +6,7 @@ import os
 import random
 import time
 from base64 import b64encode
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Annotated, Self, TypeVar
 
@@ -73,14 +73,17 @@ class FluxBackend:
     def __exit__(self, *_: object) -> None:
         self._client.close()
 
-    def enhance_image(self, image: Frame, prompt: str) -> Frame:
-        """Return `image` edited by `prompt`. The size may differ: FLUX returns 0.25 to 16.82 MP."""
+    def enhance_image(self, image: Frame, prompt: str, styles: Sequence[Path] = ()) -> Frame:
+        """Return `image` edited by `prompt`. The size may differ: FLUX returns 0.25 to 16.82 MP.
+
+        The prompt can refer to `image` as "image 1" and to `styles` from "image 2" on.
+        """
         jpeg = encode_image(image, ".jpg")
         if jpeg is None:
             raise MediaError("cannot encode the image as JPEG")
         body: dict[str, JsonValue] = {
             "prompt": prompt,
-            "images": [b64encode(jpeg).decode()],
+            "images": [b64encode(jpeg).decode(), *map(_read_base64, styles)],
             "resolution": "match_first_image",
             "aspect_ratio": "match_first_image",
             "output_format": "png",
@@ -90,20 +93,36 @@ class FluxBackend:
             raise _failure("FLUX returned an unreadable image")
         return result
 
-    def enhance_clip(self, clip: Path, prompt: str, *, out: Path) -> Path:
-        """Write `clip` edited by `prompt` to `out` and return `out`.
+    def enhance_clip(
+        self,
+        clip: Path,
+        prompt: str,
+        styles: Sequence[Path] = (),
+        *,
+        seconds: int,
+        aspect_ratio: str,
+        out: Path,
+    ) -> Path:
+        """Write `seconds` of `clip`, edited by `prompt`, to `out` and return `out`.
 
-        `clip` is an mp4 of at most 15 s and 50 MiB. The output has 24 fps and at most 720p.
+        `clip` is an mp4 of at most 50 MB, and `seconds` is 5 to 20. The output has 24 fps and
+        about 720p. The prompt can refer to `clip` as "video 1" and to `styles` from "image 1" on.
         """
-        try:
-            video = b64encode(clip.read_bytes()).decode()
-        except OSError as error:
-            raise MediaError(f"cannot read {clip}: {error.strerror}") from error
+        references: list[JsonValue] = [
+            {"type": "image", "base64": _read_base64(style)} for style in styles
+        ]
+        references.append({"type": "video", "base64": _read_base64(clip)})
+        body: dict[str, JsonValue] = {
+            "prompt": prompt,
+            "references": references,
+            "duration": seconds,
+            "aspect_ratio": aspect_ratio,
+            "resolution": "hd",
+            "mode": "quality",
+        }
         with atomic_path(out) as temp:
             temp.touch()  # Fail on an unwritable path before the request is paid for.
-            temp.write_bytes(
-                self._run("/v1/flux-tools/video-edit-v1", {"video": video, "prompt": prompt})
-            )
+            temp.write_bytes(self._run("/v1/flux-3.1-video", body))
         return out
 
     def _run(self, endpoint: str, body: dict[str, JsonValue]) -> bytes:
@@ -164,6 +183,13 @@ class FluxBackend:
             # The body is left out, because a storage error can quote the signed URL.
             raise _failure(f"{failure}: HTTP {response.status_code}")
         return response.content
+
+
+def _read_base64(path: Path) -> str:
+    try:
+        return b64encode(path.read_bytes()).decode()
+    except OSError as error:
+        raise MediaError(f"cannot read {path}: {error.strerror}") from error
 
 
 def _retry(

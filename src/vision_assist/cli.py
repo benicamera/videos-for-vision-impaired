@@ -89,7 +89,7 @@ def enhance(
         typer.Option(help="bfl only: the prompt to use. Defaults to the condition's first look."),
     ] = None,
     focus: Annotated[
-        bool, typer.Option("--focus", help="bfl only: also remove distractions.")
+        bool, typer.Option("--focus", help="bfl only: also remove distractions and zoom in.")
     ] = False,
     dry_run: Annotated[
         bool, typer.Option("--dry-run", help="bfl only: show what would be paid for, then stop.")
@@ -134,18 +134,22 @@ def enhance(
             typer.echo(describe_cost(seconds, rate))
             return
         check_writable(output)
+        style = condition.style
         with FluxBackend() as flux:
             typer.echo("Sending to FLUX. This costs money and can take minutes.", err=True)
-            if clip:
-                edit_clip(flux, clip, prompts[look], output)
+            if clip and seconds is not None:
+                prompt = style.prompt_for_clip(prompts[look])
+                edit_clip(flux, clip, seconds, prompt, style, output)
             else:
-                edit_image(flux, input_path, prompts[look], output)
+                prompt = style.prompt_for_image(prompts[look])
+                edit_image(flux, input_path, prompt, style, output)
         write_report(
             FluxReport(
                 **_report_fields(input_path, output, condition, severity),
                 look=look,
                 focus=focus,
-                prompt=prompts[look],
+                style_images=[image.name for image in style.images],
+                prompt=prompt,
             )
         )
         typer.echo(output)

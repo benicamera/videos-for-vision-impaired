@@ -3,8 +3,9 @@
 from collections.abc import Mapping
 from math import sqrt
 
-from vision_assist.conditions.base import DISCLAIMER, lerp, strength
+from vision_assist.conditions.base import DISCLAIMER, STYLES, lerp, strength
 from vision_assist.enhancement.prompts import edit_prompt
+from vision_assist.enhancement.styles import Style
 from vision_assist.frames import Frame
 from vision_assist.simulation.filters import (
     desaturate,
@@ -25,6 +26,11 @@ class MacularDegeneration:
         "A dim, blurred patch hides the centre. Around it, lines bend and contrast and colour fade."
     )
     disclaimer = DISCLAIMER
+    style = Style.from_folder(
+        STYLES / "macular-degeneration",
+        "their bold, even black outlines, their flat, clean, saturated colours, and their smooth, "
+        "plain surfaces",
+    )
 
     def simulate(self, frame: Frame, severity: float) -> Frame:
         result = frame.copy()

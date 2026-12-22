@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting, lint and types, and runs the tests. That covers M0, M1, and M2 without golden tests. `vfvi enhance` has a classic (non-AI) version for cataract, which is the baseline for M5. From M3 and M4, the Python client for FLUX Video Edit and FLUX 3.1 Image and the prompts exist. `vfvi enhance --backend bfl` uses them for one image or one clip of at most 15 s, with `--dry-run` and `--max-seconds`. The three condition prompts have each had a trial on one still and on one 3-second clip. Removing distractions (`--focus`) has only been tried on stills, and longer clips are untried (see `docs/enhancement.md`). The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
+`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting, lint and types, and runs the tests. That covers M0, M1, and M2 without golden tests. `vfvi enhance` has a classic (non-AI) version for cataract, which is the baseline for M5. From M3 and M4, the Python client for FLUX Video Edit and FLUX 3.1 Image and the prompts exist. `vfvi enhance --backend bfl` uses them for one image or one clip of at most 15 s, with `--dry-run` and `--max-seconds`. The three condition prompts have each had a trial on one still and on one 3-second clip. Removing distractions (`--focus`) has been tried on stills and on one 5-second clip, its zoom on the action lost the goal in one trial and followed it with a style image in another. Every FLUX edit now gets three style images, which have been tried on one still and one clip, and longer clips are untried (see `docs/enhancement.md`). The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
 
 ## Milestones
 
@@ -20,7 +20,6 @@ Resolve these with the owner before or during the milestone named.
 
 | # | Question | Needed by |
 |---|---|---|
-| 1 | FLUX Video Edit (≤ 15 s, 720p out, no seed) vs FLUX 3.1 Video (≤ 20 s, references) as the default backend: which fits the quality bar? Needs a trial on real clips. | M3 |
 | 2 | Is real-time or near-real-time processing a goal, or is offline batch fine? | M4 |
 | 3 | Who is the target viewer: the impaired person directly (an accessibility player), or content creators who preview their material? | M2 |
 | 4 | Is there a budget cap per video? It drives the default of `--max-seconds`. | M3 |
