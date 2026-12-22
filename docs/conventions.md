@@ -17,7 +17,7 @@
 - Categories: unit (filters, prompts, cache), property (monotonicity, determinism), integration (CLI via `typer.testing.CliRunner`; planned: `--backend fake`).
 - Marks: `live` (real API; opt-in; planned).
 - Required before merge: `ruff check`, `ruff format --check`, `mypy`, `pytest`.
-- CI (`.github/workflows/ci.yml`) runs all four on pull requests and on `main`. The tests run on Ubuntu with Python 3.11 to 3.14 and on macOS with 3.14, and print a coverage report. The other checks use 3.11.
+- CI (`.github/workflows/ci.yml`) runs all four on pull requests and on `main`. The tests run on Ubuntu with Python 3.11 to 3.14 and print a coverage report. The other checks use 3.11.
 
 ## Commands
 
