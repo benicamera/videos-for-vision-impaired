@@ -4,7 +4,7 @@ A Python CLI and data pipeline that makes video and images more accessible for p
 
 Given an input video or image, it can:
 
-- **Enhance** it for a specific condition by restyling it with FLUX image models (e.g. higher contrast, edge emphasis, re-centred detail).
+- **Enhance** it for a specific condition by restyling it with FLUX 3.1 Video / FLUX Video Edit (image models for stills) (e.g. higher contrast, edge emphasis, re-centred detail).
 - **Simulate** the condition with deterministic, static filters, so you can preview what an affected viewer sees and compare before and after.
 
 Supported conditions (initially):
@@ -23,7 +23,7 @@ Supported conditions (initially):
 # Simulate how a cataract patient might see a video (no network, deterministic)
 vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out_sim.mp4
 
-# Enhance a video for macular degeneration with FLUX (needs BFL_API_KEY)
+# Enhance a video for macular degeneration with FLUX (needs BFL_API_KEY; billed per second)
 vfvi enhance input.mp4 --condition macular-degeneration --dry-run   # cost estimate only
 vfvi enhance input.mp4 --condition macular-degeneration -o out_enh.mp4
 
