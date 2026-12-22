@@ -10,6 +10,12 @@ DISCLAIMER = (
     "This tool is not a medical device and must not be used for diagnosis."
 )
 
+KEEP_THE_REST = (
+    "Keep everything else exactly as in the source: the people, their faces, the objects, "
+    "the wording of on-screen text, the framing, the motion, and the timing."
+)
+"""The end of every enhancement prompt. FLUX has no negative prompts, so it says what stays."""
+
 
 class Condition(Protocol):
     name: str
@@ -18,6 +24,10 @@ class Condition(Protocol):
 
     def simulate(self, frame: Frame, severity: float) -> Frame:
         """Return a new frame as seen at `severity`, from 0 (unchanged) to 1 (strongest)."""
+        ...
+
+    def enhancement_prompt(self, severity: float) -> str:
+        """Return the FLUX edit prompt that offsets this condition, for stills and clips alike."""
         ...
 
 
@@ -31,3 +41,8 @@ class EnhanceableCondition(Condition, Protocol):
 def lerp(none: float, full: float, severity: float) -> float:
     """Interpolate a parameter between its values at severity 0 and 1."""
     return none + (full - none) * severity
+
+
+def strength(severity: float) -> str:
+    """Return the word that tells FLUX how far to go at `severity`."""
+    return ("subtle", "moderate", "strong")[min(int(severity * 3), 2)]

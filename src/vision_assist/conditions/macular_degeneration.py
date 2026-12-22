@@ -2,7 +2,7 @@
 
 from math import sqrt
 
-from vision_assist.conditions.base import DISCLAIMER, lerp
+from vision_assist.conditions.base import DISCLAIMER, KEEP_THE_REST, lerp, strength
 from vision_assist.frames import Frame
 from vision_assist.simulation.filters import (
     desaturate,
@@ -36,6 +36,17 @@ class MacularDegeneration:
         centre = result[top : top + side, left : left + side]
         centre[:] = _simulate_square(centre, severity)
         return result
+
+    def enhancement_prompt(self, severity: float) -> str:
+        return (
+            f"Apply a {strength(severity)} visibility restyle to the whole scene. "
+            "Draw bold outlines around people and objects, and make thin lines thicker. "
+            "Render the scene in large, simple shapes, with smooth surfaces in place of fine "
+            "texture. "
+            "Separate each subject from its background with a clear step between light and dark. "
+            "Make the colours richer. "
+            f"{KEEP_THE_REST}"
+        )
 
 
 def _simulate_square(frame: Frame, severity: float) -> Frame:

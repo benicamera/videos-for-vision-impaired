@@ -28,15 +28,15 @@ Video is processed frame by frame, with no smoothing over time. The contrast and
 
 The baseline is tuned to this simulation. A good score against the same simulation does not show that it helps a real viewer.
 
-## FLUX approach (planned)
+## FLUX approach
 
-The rest of this document describes planned work.
+The API client and the prompts exist (`docs/flux-integration.md` and "Prompts" below). The rest of this document describes planned work.
 
 1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX Video Edit (default) or FLUX 3.1 Video, with a prompt describing the target look and what must stay unchanged.
 2. **Conservative by default.** Prompts say what to keep ("keep the camera, framing, timing, faces and on-screen text exactly as in the source").
 3. **Deterministic post-processing** (sharpen, local contrast / CLAHE, tone-mapping, optional upscale) applied after the model, driven by `Condition.enhancement_params`. This is cheap, always available, and doubles as the `--backend fake` behaviour.
 
-## Pipeline for video
+## Pipeline for video (planned)
 
 1. **Segment** the input at scene changes, with every segment ≤ 15 s (Video Edit limit; ≤ 20 s for 3.1 Video). Very short tails (< 17 frames at 24 fps) are merged into the previous segment.
 2. **Normalise** each segment (24 fps, no larger than needed, H.264 mp4) and keep the original audio track aside.
@@ -53,21 +53,23 @@ For image-only backends, or a cheap preview (`--mode preview`): enhance keyframe
 
 ## Images
 
-Images go through an image-edit model (FLUX 3 Image / Klein / FLUX.2) behind the same backend interface, with the same prompts and post-processing.
+Images go through FLUX 3.1 Image with the same prompts (`FluxBackend.enhance_image`). Post-processing is planned.
 
 ## Prompts
 
-Built in `enhancement/prompts.py` from a template plus condition and severity. Positive phrasing only (no negative prompts in FLUX).
+Implemented. Each condition builds its own prompt in `enhancement_prompt(severity)`, in its file under `conditions/`. No command uses the prompts yet. `docs/flux-integration.md` shows how to use them from Python.
 
-Cataract (sketch):
+- **What changes.** The prompt names visual properties, such as edges, contrast, and hues. It does not name the disease.
+- **What stays.** Every prompt ends with the same sentence, `KEEP_THE_REST` in `conditions/base.py`. It covers people, faces, objects, on-screen text, framing, motion, and timing.
+- **Severity.** `strength(severity)` picks one of three words: subtle, moderate, or strong. Severity 0 gives the subtle prompt.
+- **Wording.** Phrasing is positive only, because FLUX has no negative prompts. The same text serves stills and clips, so it never says "video 1" or "image 1". The FLUX 3.1 Video endpoint would need that wording.
 
-> Using video 1 as the base, restyle it for a viewer with cataracts: strong local contrast, crisp well-defined edges, saturated blue and green hues, softened glare with highlights toned down, clean separation between foreground and background. Keep every object, face, on-screen text, the camera move, framing and timing exactly as in video 1.
+| Condition | What the prompt asks for |
+|---|---|
+| Cataract | local contrast, crisp edges, clear blues and greens against the yellow tint, toned-down highlights, lifted shadows |
+| Macular degeneration | bold outlines, thicker lines, large simple shapes, smooth surfaces, light and dark separation, richer colours |
 
-Macular degeneration (sketch):
-
-> Using video 1 as the base, restyle it for a viewer with central vision loss: bold high-contrast outlines around subjects, simplified large shapes, enlarged and thickened fine details, clear luminance separation between subject and background, minimal fine texture. Keep every object, face, on-screen text, the camera move, framing and timing exactly as in video 1.
-
-(The "video 1" wording applies to the 3.1 endpoint. Video Edit takes the clip as a parameter, so the wording is adapted.) Severity modulates adjectives and the strength of the post-processing. Keep prompts in versioned constants, since changes alter results and cache keys.
+The prompts have not been tried on the real API yet. A change to a prompt changes the results, and later the cache keys.
 
 ## Evaluation
 
@@ -80,7 +82,7 @@ Run the enhanced output through the same condition's `simulate` filter (`vfvi co
 
 Human review by people with the conditions (or clinicians) is the real test, so record the findings in `docs/roadmap.md`.
 
-## Failure handling
+## Failure handling (planned)
 
 - Moderation (`Request Moderated`, `Content Moderated`): fall back to post-processing only for that segment and record it in the report.
 - Partial runs: the cache lets a re-run resume without re-paying.

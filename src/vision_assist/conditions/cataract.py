@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Self
 
-from vision_assist.conditions.base import DISCLAIMER, lerp
+from vision_assist.conditions.base import DISCLAIMER, KEEP_THE_REST, lerp, strength
 from vision_assist.frames import Frame
 from vision_assist.simulation.filters import (
     adjust_contrast,
@@ -74,3 +74,13 @@ class Cataract:
         x = adjust_contrast(x, 1 / lens.contrast)
         red, green, blue = lens.gain
         return to_srgb(tint(x, (1 / red, 1 / green, 1 / blue)))
+
+    def enhancement_prompt(self, severity: float) -> str:
+        return (
+            f"Apply a {strength(severity)} visibility restyle to the whole scene. "
+            "Raise the local contrast and make every edge crisp and well defined. "
+            "Render blues and greens clear and saturated, and whites neutral. "
+            "Tone down glare and bright highlights so that the detail inside them is visible. "
+            "Lift the shadows so that dark areas are easy to read. "
+            f"{KEEP_THE_REST}"
+        )

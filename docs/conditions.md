@@ -41,9 +41,9 @@ Enhancement goals: raise local contrast, boost saturation of blue/green hues, re
 
 ## Adding a condition
 
-1. Create `conditions/<name>.py` implementing `Condition`. Add an `enhance` method to offer it in `vfvi enhance` too.
+1. Create `conditions/<name>.py` implementing `Condition`. Write its own `enhancement_prompt` with positive phrasing, `strength(severity)`, and `KEEP_THE_REST` at the end (see `docs/enhancement.md`). Add an `enhance` method to offer it in `vfvi enhance` too.
 2. Register it in `conditions/registry.py`.
 3. Document effects and parameter mapping here.
-4. Add tests that each effect grows with severity. `tests/conditions/test_every_condition.py` already checks every registered condition for the severity 0 copy, determinism, an unmodified input, and resolution independence.
+4. Add tests that each effect grows with severity. `tests/conditions/test_every_condition.py` already checks every registered condition for the severity 0 copy, determinism, an unmodified input, and resolution independence. `tests/conditions/test_enhancement_prompts.py` checks its prompt.
 
 Candidates later: glaucoma (tunnel vision), diabetic retinopathy (floaters/patches), colour-vision deficiency (protan/deutan/tritan).
