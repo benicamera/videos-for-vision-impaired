@@ -57,10 +57,10 @@ Images go through FLUX 3.1 Image with the same prompts (`FluxBackend.enhance_ima
 
 ## Prompts
 
-Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Every condition has `photo`. `vfvi enhance --backend bfl --look photo` uses them, and `--focus` adds the removal of distractions. `docs/flux-integration.md` shows how to use them from Python.
+Implemented. Each condition builds its own prompts in `enhancement_prompts(severity)`, in its file under `conditions/`. The method returns them by the name of their look. Every condition has `photo`. `vfvi enhance --backend bfl --look photo` uses them, and `--focus` adds the removal of distractions and a zoom on the action. `docs/flux-integration.md` shows how to use them from Python.
 
 - **What changes.** The prompt names visual properties, such as edges, contrast, and hues. It does not name the disease.
-- **What stays.** Every prompt of a condition ends with the same sentence, which `edit_prompt` in `enhancement/prompts.py` adds. It covers people, faces, objects, on-screen text, framing, motion, and timing.
+- **What stays.** Every prompt of a condition ends with the same sentence, which `edit_prompt` in `enhancement/prompts.py` adds. It covers people, faces, objects, on-screen text, framing, motion, and timing. With `focus`, it covers the main action only and leaves out the framing.
 - **Severity.** `strength(severity)` picks one of three words: subtle, moderate, or strong. Severity 0 gives the subtle prompt.
 - **Wording.** Phrasing is positive only, because FLUX has no negative prompts. The same text serves stills and clips, so it never says "video 1" or "image 1". The FLUX 3.1 Video endpoint would need that wording.
 
@@ -70,13 +70,13 @@ Implemented. Each condition builds its own prompts in `enhancement_prompts(sever
 | Macular degeneration | `photo` | a realistic photo with crisp edges, brighter subjects on a darker background, calmer background texture, richer colours |
 | Macular degeneration | `outline` | bold outlines, thicker lines, large simple shapes, smooth surfaces, light and dark separation, richer colours |
 
-### Removing distractions
+### Focus: removing distractions and zooming in
 
-`FOCUS_PROMPT` in `enhancement/prompts.py` does not depend on a condition or a severity. It removes clutter, bystanders, and background objects that are unrelated to the main action, and calms the rest of the background.
+`FOCUS_PROMPT` in `enhancement/prompts.py` does not depend on a condition or a severity. It removes clutter, bystanders, and background objects that are unrelated to the main action, and calms the rest of the background. It then zooms in on the main action, so that the action fills most of the picture, and asks for a smooth camera that keeps it in view.
 
-`enhancement_prompts(severity, focus=True)` combines it with each look of a condition. The combined prompts remove the distractions, apply the look, and keep only the main action as in the source.
+`enhancement_prompts(severity, focus=True)` combines it with each look of a condition. The combined prompts remove the distractions, zoom in, apply the look, and keep only the main action as in the source.
 
-Removing distractions is the one exception to the faithfulness goal above, because it takes content out of the picture. FLUX decides what the main action is, so it can remove something that matters, such as a hazard or a person. Compare each result with the source.
+Focus is the one exception to the faithfulness goal above: it takes content out of the picture and changes the framing. FLUX decides what the main action is, so it can remove or crop out something that matters, such as a hazard or a person. The closer view also makes FLUX redraw detail that is small in the source. Compare each result with the source.
 
 ### Trial results
 
@@ -85,6 +85,8 @@ Trial of the condition prompts, 2026-12-22: one still (`examples/rocket.jpg`), o
 - **Cataract:** the glare around the lamps is gone, the sky and towers are clearer, and the layout is unchanged.
 - **Macular degeneration, `outline`:** the outlines are bold and the layout is unchanged, but the photo turned into a cartoon.
 - **Macular degeneration, `photo`:** the result stays a photo. The rocket is brighter on a darker sky and stands out more in the simulated view. The sky is darker overall, and the lamp glare remains.
+
+The focus trials below used the prompts from before the zoom was added. The zoom is untested on the real API.
 
 Trial of `FOCUS_PROMPT`, same day: one edit of COCO val2017 image 171382, a skateboarder on a busy street. The skateboarder and the board look unchanged. All pedestrians, taxis, signs, and traffic lights are gone, and so are the buildings: a plain grey background replaced the street. The viewer can no longer tell where the scene takes place.
 

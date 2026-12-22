@@ -70,7 +70,7 @@ with FluxBackend() as flux:  # reads BFL_API_KEY
     flux.enhance_clip(Path("clip.mp4"), prompt, out=Path("out.mp4"))
 ```
 
-To remove distractions as well, use `enhancement_prompts(severity=0.6, focus=True)`. To do only that, pass `FOCUS_PROMPT` from `vision_assist.enhancement.prompts`.
+To remove distractions and zoom in on the action as well, use `enhancement_prompts(severity=0.6, focus=True)`. To do only that, pass `FOCUS_PROMPT` from `vision_assist.enhancement.prompts`.
 
 `FluxBackend` logs each task id and its cost in credits at INFO level, under `vision_assist`. Do not turn on INFO logs for `httpx`. That library logs every URL, and the signed download URL is one of them.
 

@@ -24,7 +24,7 @@ class Condition(Protocol):
     def enhancement_prompts(self, severity: float, *, focus: bool = False) -> Mapping[str, str]:
         """Return the FLUX edit prompts that offset this condition, by the name of their look.
 
-        With `focus`, they also remove distractions from the main action.
+        With `focus`, they also remove distractions and zoom in on the main action.
         """
         ...
 

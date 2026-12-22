@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting, lint and types, and runs the tests. That covers M0, M1, and M2 without golden tests. `vfvi enhance` has a classic (non-AI) version for cataract, which is the baseline for M5. From M3 and M4, the Python client for FLUX Video Edit and FLUX 3.1 Image and the prompts exist. `vfvi enhance --backend bfl` uses them for one image or one clip of at most 15 s, with `--dry-run` and `--max-seconds`. The three condition prompts have each had a trial on one still and on one 3-second clip. Removing distractions (`--focus`) has only been tried on stills, and longer clips are untried (see `docs/enhancement.md`). The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
+`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting, lint and types, and runs the tests. That covers M0, M1, and M2 without golden tests. `vfvi enhance` has a classic (non-AI) version for cataract, which is the baseline for M5. From M3 and M4, the Python client for FLUX Video Edit and FLUX 3.1 Image and the prompts exist. `vfvi enhance --backend bfl` uses them for one image or one clip of at most 15 s, with `--dry-run` and `--max-seconds`. The three condition prompts have each had a trial on one still and on one 3-second clip. Removing distractions (`--focus`) has only been tried on stills, its zoom on the action is untried, and longer clips are untried (see `docs/enhancement.md`). The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
 
 ## Milestones
 

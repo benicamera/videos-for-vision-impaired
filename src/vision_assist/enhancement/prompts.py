@@ -10,23 +10,27 @@ _REMOVE_DISTRACTIONS = (
     "Soften the remaining background so that the main action stands out clearly."
 )
 
-FOCUS_PROMPT = (
-    f"{_REMOVE_DISTRACTIONS} "
-    "Keep the people and objects of the main action exactly as in the source: their faces, "
-    "their appearance, their position, and their motion. "
-    "Keep the wording of on-screen text, the framing, and the timing exactly as in the source."
+_ZOOM_ON_ACTION = (
+    "Zoom in on the main action with a closer framing, so that it fills most of the picture. "
+    "Follow it with a smooth, steady camera that keeps all of it in view."
 )
-"""Removes distractions and changes nothing else about the main action."""
+
+FOCUS_PROMPT = (
+    f"{_REMOVE_DISTRACTIONS} {_ZOOM_ON_ACTION} "
+    "Keep the people and objects of the main action exactly as in the source: their faces, "
+    "their appearance, and their motion. "
+    "Keep the wording of on-screen text and the timing exactly as in the source."
+)
+"""Removes distractions and zooms in on the main action, which otherwise stays as it is."""
 
 
 def edit_prompt(look: str, *, focus: bool) -> str:
-    """Complete `look`, the changes to make. With `focus`, distractions are removed too."""
+    """Complete `look`, the changes to make. With `focus`, also remove distractions and zoom in."""
     if focus:
         return (
-            f"{_REMOVE_DISTRACTIONS} {look} "
+            f"{_REMOVE_DISTRACTIONS} {_ZOOM_ON_ACTION} {look} "
             "Keep everything else about the main action exactly as in the source: its people, "
-            "their faces, its objects, the wording of on-screen text, the framing, the motion, "
-            "and the timing."
+            "their faces, its objects, the wording of on-screen text, the motion, and the timing."
         )
     return (
         f"{look} "

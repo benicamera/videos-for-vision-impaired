@@ -44,3 +44,10 @@ def test_only_focus_asks_to_remove_something(condition: Condition) -> None:
     assert plain.keys() == focused.keys()
     assert not any("Remove" in prompt for prompt in plain.values())
     assert all("Remove clutter" in prompt for prompt in focused.values())
+
+
+@pytest.mark.parametrize("prompt", PROMPTS.values(), ids=PROMPTS.keys())
+def test_only_focus_zooms_and_lets_the_framing_change(prompt: str) -> None:
+    focused = "Remove clutter" in prompt
+    assert ("Zoom in" in prompt) == focused
+    assert ("the framing, the motion" in prompt) != focused

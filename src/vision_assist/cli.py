@@ -88,7 +88,7 @@ def enhance(
         str, typer.Option(help="bfl only: photo, or outline for macular-degeneration.")
     ] = "photo",
     focus: Annotated[
-        bool, typer.Option("--focus", help="bfl only: also remove distractions.")
+        bool, typer.Option("--focus", help="bfl only: also remove distractions and zoom in.")
     ] = False,
     dry_run: Annotated[
         bool, typer.Option("--dry-run", help="bfl only: show what would be paid for, then stop.")
