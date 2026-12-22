@@ -12,20 +12,23 @@ Supported conditions (initially):
 | Condition | Simulation | Enhancement |
 |---|---|---|
 | Macular degeneration (central scotoma, distortion, lost contrast) | planned | planned |
-| Cataract (haze, glare, yellowing, reduced contrast) | still images | planned |
+| Cataract (haze, glare, yellowing, reduced contrast) | images and video | planned |
 
-> **Status:** early. Cataract simulation works on PNG and JPEG images. Video, macular degeneration, and enhancement are planned.
+> **Status:** early. Cataract simulation works on PNG and JPEG images and on MP4, MOV, and MKV video. Macular degeneration and enhancement are planned.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
 
-You need Python 3.11+ and [uv](https://docs.astral.sh/uv/).
+You need Python 3.11+ and [uv](https://docs.astral.sh/uv/). Video also needs `ffmpeg` and `ffprobe` on `PATH`.
 
 ```bash
 uv sync
 
 # Simulate how a person with a cataract might see a photo (no network, deterministic)
 uv run vfvi simulate photo.jpg --condition cataract --severity 0.6 -o out.jpg
+
+# Simulate a video, keeping its audio
+uv run vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out.mp4
 
 # List the conditions
 uv run vfvi conditions
@@ -38,9 +41,6 @@ See [examples/](examples/README.md) for a photo before and after.
 ## Planned usage
 
 ```bash
-# Simulate a video
-vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out_sim.mp4
-
 # Enhance a video for macular degeneration with FLUX (needs BFL_API_KEY; billed per second)
 vfvi enhance input.mp4 --condition macular-degeneration --dry-run   # cost estimate only
 vfvi enhance input.mp4 --condition macular-degeneration -o out_enh.mp4
@@ -67,7 +67,7 @@ AI coding agents: start with [AGENTS.md](AGENTS.md).
 
 ## Requirements
 
-Python 3.11+. The planned video support will need `ffmpeg` on `PATH`, and enhancement will need a BFL API key (`BFL_API_KEY`). Simulation needs no key.
+Python 3.11+, and `ffmpeg` for video. The planned enhancement will need a BFL API key (`BFL_API_KEY`). Simulation needs no key.
 
 ## License
 

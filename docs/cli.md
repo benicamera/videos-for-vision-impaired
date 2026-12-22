@@ -2,7 +2,7 @@
 
 Console script: `vfvi` (package `vision_assist`). Built with `typer`.
 
-**Implemented:** `vfvi simulate` on PNG and JPEG images, and `vfvi conditions`. Anything marked *planned* does not exist yet.
+**Implemented:** `vfvi simulate` on images and video, and `vfvi conditions`. Anything marked *planned* does not exist yet.
 
 ## Global options (planned)
 
@@ -23,9 +23,18 @@ Apply static filters. No network, deterministic.
 | `--seed` | `0` | planned: seed for any noise component |
 | `--gaze X,Y` | centre | planned: normalised fixation point (macular scotoma is gaze-anchored) |
 
-The input and the output must be `.png`, `.jpg`, or `.jpeg`. Any other extension, including video, exits with code 2. The output cannot be the input file.
+The input and the output must both be images (`.png`, `.jpg`, `.jpeg`) or both be videos (`.mp4`, `.mov`, `.mkv`). Any other extension or combination exits with code 2. The output cannot be the input file.
 
-The output is 8-bit RGB. EXIF orientation is applied to the pixels. Transparency, colour profiles, and other metadata are dropped.
+An image output is 8-bit RGB. EXIF orientation is applied to the pixels. Transparency, colour profiles, and other metadata are dropped.
+
+A video output is H.264 (CRF 18, 8-bit, BT.709).
+
+- **Frame rate.** The output has a constant rate, the average rate of the input. Variable-rate input gets repeated or dropped frames, so it stays in sync.
+- **Size.** Rotation is applied to the pixels, and pixels become square. An odd width or height shrinks by one pixel, because H.264 needs even ones.
+- **Audio.** Audio tracks are copied unchanged when the input and output extensions match. Otherwise they are converted to AAC.
+- **Dropped.** Subtitles and metadata, such as the recording location, are not kept.
+- **Severity 0.** The filter changes nothing, but the video is still encoded again.
+- **HDR.** HDR10 and HLG video exits with code 2, because its colours would come out wrong. Some phones record HLG by default.
 
 ## `vfvi enhance INPUT` (planned)
 
@@ -67,6 +76,5 @@ List registered conditions with a one-line description and the disclaimer.
 
 ## Output conventions
 
-- Progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
+- Video progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
 - Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer.
-- Video will use the same commands (planned).
