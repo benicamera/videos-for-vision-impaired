@@ -1,0 +1,89 @@
+"""The `vfvi` command line."""
+
+from importlib.metadata import version
+from pathlib import Path
+from typing import Annotated
+
+import typer
+
+from vision_assist.conditions.base import Condition
+from vision_assist.conditions.registry import CONDITIONS
+from vision_assist.core.errors import UserError, VisionAssistError
+from vision_assist.core.media import IMAGE_SUFFIXES, read_image, write_image
+from vision_assist.core.report import SimulationReport, write_report
+
+app = typer.Typer(
+    no_args_is_help=True,
+    add_completion=False,
+    help="Simulate how a visual impairment changes what a viewer sees.",
+)
+
+
+@app.command()
+def simulate(
+    input_path: Annotated[Path, typer.Argument(metavar="INPUT", help="PNG or JPEG image.")],
+    condition_name: Annotated[
+        str, typer.Option("--condition", "-c", help=f"One of: {', '.join(CONDITIONS)}.")
+    ],
+    severity: Annotated[
+        float, typer.Option("--severity", "-s", help="From 0 (unchanged) to 1 (strongest).")
+    ] = 0.5,
+    output_path: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="PNG or JPEG path. Defaults to <input>_sim.<ext>."),
+    ] = None,
+) -> None:
+    """Apply a condition's filters to an image. Deterministic, no network."""
+    try:
+        condition = _parse_condition(condition_name)
+        _check_severity(severity)
+        output = _resolve_output(input_path, output_path)
+        write_image(output, condition.simulate(read_image(input_path), severity))
+        write_report(
+            SimulationReport(
+                input=input_path,
+                output=output,
+                condition=condition.name,
+                severity=severity,
+                tool_version=version("vision-assist"),
+                disclaimer=condition.disclaimer,
+            )
+        )
+    except VisionAssistError as error:
+        typer.echo(f"Error: {error}", err=True)
+        raise typer.Exit(error.exit_code) from error
+    typer.echo(output)
+
+
+@app.command()
+def conditions() -> None:
+    """List the conditions that can be simulated."""
+    for condition in CONDITIONS.values():
+        typer.echo(f"{condition.name}: {condition.description}\n  {condition.disclaimer}")
+
+
+def _parse_condition(name: str) -> Condition:
+    if name not in CONDITIONS:
+        raise UserError(f"unknown condition '{name}' (choose from: {', '.join(CONDITIONS)})")
+    return CONDITIONS[name]
+
+
+def _check_severity(severity: float) -> None:
+    if not 0 <= severity <= 1:
+        raise UserError(f"severity must be between 0 and 1, got {severity}")
+
+
+def _resolve_output(input_path: Path, output_path: Path | None) -> Path:
+    if not input_path.is_file():
+        raise UserError(f"input file not found: {input_path}")
+    output = output_path or input_path.with_stem(f"{input_path.stem}_sim")
+    for path in (input_path, output):
+        if path.suffix.lower() not in IMAGE_SUFFIXES:
+            raise UserError(
+                f"unsupported file type: {path} (only {', '.join(IMAGE_SUFFIXES)} work so far)"
+            )
+    if not output.parent.is_dir():
+        raise UserError(f"output directory not found: {output.parent}")
+    if output.exists() and output.samefile(input_path):
+        raise UserError(f"output would overwrite the input: {output}")
+    return output

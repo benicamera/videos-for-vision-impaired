@@ -2,7 +2,9 @@
 
 Console script: `vfvi` (package `vision_assist`). Built with `typer`.
 
-## Global options
+**Implemented:** `vfvi simulate` on PNG and JPEG images, and `vfvi conditions`. Anything marked *planned* does not exist yet.
+
+## Global options (planned)
 
 | Flag | Meaning |
 |---|---|
@@ -15,13 +17,17 @@ Apply static filters. No network, deterministic.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `-c/--condition` | required | `macular-degeneration` \| `cataract` (list comes from the registry) |
+| `-c/--condition` | required | `cataract` (list comes from the registry; `macular-degeneration` is planned) |
 | `-s/--severity` | `0.5` | float 0–1 |
-| `--seed` | `0` | seed for any noise component |
-| `-o/--output` | `<input>_sim.<ext>` | output path |
-| `--gaze X,Y` | centre | normalised fixation point (macular scotoma is gaze-anchored) |
+| `-o/--output` | `<input>_sim.<ext>` | output path; its extension sets the format. An existing file is replaced |
+| `--seed` | `0` | planned: seed for any noise component |
+| `--gaze X,Y` | centre | planned: normalised fixation point (macular scotoma is gaze-anchored) |
 
-## `vfvi enhance INPUT`
+The input and the output must be `.png`, `.jpg`, or `.jpeg`. Any other extension, including video, exits with code 2. The output cannot be the input file.
+
+The output is 8-bit RGB. EXIF orientation is applied to the pixels. Transparency, colour profiles, and other metadata are dropped.
+
+## `vfvi enhance INPUT` (planned)
 
 Restyle with FLUX for the given condition.
 
@@ -42,13 +48,13 @@ Restyle with FLUX for the given condition.
 
 Reads `BFL_API_KEY` from the environment. If it is missing, exit 2.
 
-## `vfvi compare INPUT`
+## `vfvi compare INPUT` (planned)
 
 Builds a grid video: original | simulated original | enhanced | simulated enhanced (simulating what the viewer sees after enhancement is the real success test). Accepts the union of `simulate` and `enhance` flags. Output defaults to `<input>_compare.<ext>`.
 
 ## `vfvi conditions`
 
-List registered conditions with a one-line description and parameter docs.
+List registered conditions with a one-line description and the disclaimer.
 
 ## Exit codes
 
@@ -56,11 +62,11 @@ List registered conditions with a one-line description and parameter docs.
 |---|---|
 | 0 | success |
 | 2 | user error (bad args, missing file or key) |
-| 3 | backend/API failure |
-| 4 | ffmpeg/IO failure |
+| 3 | backend/API failure (planned) |
+| 4 | a file cannot be read, decoded, encoded, or written |
 
 ## Output conventions
 
 - Progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
-- Each output has a sidecar `<output>.report.json` (see `docs/architecture.md`).
-- Images (`.png/.jpg`) are supported by the same commands; they are treated as a one-frame video.
+- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer.
+- Video will use the same commands (planned).

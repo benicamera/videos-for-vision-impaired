@@ -1,5 +1,7 @@
 # Architecture
 
+**Implemented:** `simulate` for cataract on PNG and JPEG images. It reads the image, applies the filter, then writes the image and its report. Everything marked *planned* below, and every video and enhancement stage in the diagram, does not exist yet.
+
 ## Pipeline
 
 ```mermaid
@@ -18,23 +20,25 @@ flowchart TD
 
 `compare` runs both branches and tiles the results.
 
-## Module layout (target, under `src/vision_assist/`)
+## Module layout (under `src/vision_assist/`)
 
 ```
-cli/            typer app; thin, no business logic
+cli.py          typer app; validates arguments, no filter logic
+frames.py       array types: Frame (sRGB uint8), FloatImage (linear float32)
 core/
-  media.py      probe, decode, encode (ffmpeg subprocess)
-  pipeline.py   orchestrates stages; pure of CLI concerns
-  config.py     pydantic models: RunConfig, Severity, paths
+  media.py      image read and write, atomic file writes; planned: video via ffmpeg subprocess
   report.py     run report model + writer
+  errors.py     UserError, MediaError and their exit codes
+  pipeline.py   planned: orchestrates stages; pure of CLI concerns
+  config.py     planned: pydantic models: RunConfig, Severity, paths
 conditions/
-  base.py       Condition protocol (see below)
-  registry.py   name → Condition; entry-point/plugin friendly
-  macular_degeneration.py
+  base.py       Condition protocol (see below) and the shared disclaimer
+  registry.py   name → Condition
   cataract.py
+  macular_degeneration.py   planned
 simulation/
-  filters.py    reusable primitives: blur, contrast, tint, scotoma mask, warp, glare
-enhancement/
+  filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush; planned: scotoma mask, warp
+enhancement/    planned
   backend.py    EnhancementBackend protocol
   flux_bfl.py   BFL API client (async polling)
   fake.py       deterministic test backend
@@ -48,17 +52,20 @@ enhancement/
 
 ```python
 class Condition(Protocol):
-    name: str                      # "cataract"
-    def simulate(self, frame: np.ndarray, severity: float, *, seed: int = 0) -> np.ndarray: ...
-    def enhancement_prompt(self, severity: float) -> str: ...
-    def enhancement_params(self, severity: float) -> dict: ...   # e.g. post-process sharpen/contrast
+    name: str  # "cataract"
+    description: str
     disclaimer: str
+
+    def simulate(self, frame: Frame, severity: float) -> Frame: ...
 ```
 
+Planned additions, each made when the first caller needs it: a `seed` for `simulate` (AMD distortion), `enhancement_prompt(severity)`, and `enhancement_params(severity)`.
+
 ```python
+# Planned
 class EnhancementBackend(Protocol):
-    def enhance_clip(self, clip: Path, prompt: str, *, out: Path) -> Path: ...      # video-native
-    def enhance_image(self, image: np.ndarray, prompt: str) -> np.ndarray: ...     # stills / fallback
+    def enhance_clip(self, clip: Path, prompt: str, *, out: Path) -> Path: ...  # video-native
+    def enhance_image(self, image: np.ndarray, prompt: str) -> np.ndarray: ...  # stills / fallback
     def estimate_cost(self, seconds: float, resolution: str) -> Cost: ...
 ```
 
@@ -77,5 +84,6 @@ class EnhancementBackend(Protocol):
 ## Errors
 
 - User errors (bad path, unknown condition, missing key): `UserError`, exit code 2, one-line message.
-- Backend failures: retried with backoff for 429/5xx; otherwise `BackendError`, exit code 3.
+- Files that cannot be read, decoded, encoded, or written: `MediaError`, exit code 4, one-line message.
+- Backend failures (planned): retried with backoff for 429/5xx; otherwise `BackendError`, exit code 3.
 - Never leave a partial output file: write to a temp name, rename on success.
