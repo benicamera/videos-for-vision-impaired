@@ -15,7 +15,7 @@ from vision_assist.enhancement.flux_bfl import FluxBackend
 from vision_assist.frames import Frame
 
 KEY = "secret-key"
-SUBMIT = "https://api.bfl.ai/v1/flux-tools/video-edit-v1"
+SUBMIT = "https://api.bfl.ai/v1/flux-3.1-video"
 SUBMIT_IMAGE = "https://api.bfl.ai/v1/flux-3.1-image"
 POLL = "https://api.us2.bfl.ai/v1/get_result?id=task-1"
 SAMPLE = "https://delivery.us2.bfl.ai/result?sig=signed-secret"
@@ -84,7 +84,11 @@ def edit(backend: FluxBackend, tmp_path: Path) -> Callable[[], bytes]:
     """Edit a clip and return the bytes of the output file."""
     clip = tmp_path / "clip.mp4"
     clip.write_bytes(b"source mp4")
-    return lambda: backend.enhance_clip(clip, "Brighten.", out=tmp_path / "out.mp4").read_bytes()
+    style = tmp_path / "style.jpg"
+    style.write_bytes(b"style jpg")
+    return lambda: backend.enhance_clip(
+        clip, "Brighten.", [style], seconds=5, aspect_ratio="16:9", out=tmp_path / "out.mp4"
+    ).read_bytes()
 
 
 def solid(red: int, green: int, blue: int) -> Frame:
@@ -120,8 +124,15 @@ def test_unreadable_image_result(backend: FluxBackend) -> None:
 def test_clip_round_trip(edit: Callable[[], bytes], flux: FakeFlux) -> None:
     assert edit() == b"edited mp4"
     body = json.loads(flux.requests[0].content)
-    assert b64decode(body.pop("video")) == b"source mp4"
-    assert body == {"prompt": "Brighten."}
+    sent = [(item["type"], b64decode(item["base64"])) for item in body.pop("references")]
+    assert sent == [("image", b"style jpg"), ("video", b"source mp4")]
+    assert body == {
+        "prompt": "Brighten.",
+        "duration": 5,
+        "aspect_ratio": "16:9",
+        "resolution": "hd",
+        "mode": "quality",
+    }
 
 
 def test_key_goes_to_the_api_but_not_to_the_download(
@@ -209,7 +220,7 @@ def test_failure_leaves_no_file_and_no_secret(
     assert caught.value.exit_code == 3
     assert KEY not in str(caught.value)
     assert "signed-secret" not in str(caught.value)
-    assert [path.name for path in tmp_path.iterdir()] == ["clip.mp4"]
+    assert {path.name for path in tmp_path.iterdir()} == {"clip.mp4", "style.jpg"}
 
 
 def test_rejected_input_gives_one_short_line(edit: Callable[[], bytes], flux: FakeFlux) -> None:
@@ -278,7 +289,9 @@ def test_bad_path_costs_nothing(
 ) -> None:
     (tmp_path / "clip.mp4").touch()
     with pytest.raises(MediaError):
-        backend.enhance_clip(tmp_path / clip, "Brighten.", out=tmp_path / out)
+        backend.enhance_clip(
+            tmp_path / clip, "Brighten.", seconds=5, aspect_ratio="16:9", out=tmp_path / out
+        )
     assert flux.requests == []
 
 

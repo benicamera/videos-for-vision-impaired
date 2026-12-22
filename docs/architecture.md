@@ -43,6 +43,7 @@ enhancement/
   flux_bfl.py   FluxBackend, the BFL API client (submit, poll, download)
   flux_run.py   limits, dry-run text, and file handling for `enhance --backend bfl`
   prompts.py    what prompts share: edit_prompt and FOCUS_PROMPT
+  styles.py     Style: the style images of a condition, and the prompt that introduces them
   backend.py    planned: EnhancementBackend protocol
   fake.py       planned: deterministic test backend
   segments.py   planned: scene-aware segmentation and stitching
@@ -57,6 +58,7 @@ class Condition(Protocol):
     name: str  # "cataract"
     description: str
     disclaimer: str
+    style: Style  # sent with every FLUX edit; the images are in conditions/styles/<name>/
 
     def simulate(self, frame: Frame, severity: float) -> Frame: ...
     def enhancement_prompts(self, severity: float, *, focus: bool = False) -> Mapping[str, str]: ...
@@ -67,8 +69,17 @@ class EnhanceableCondition(Condition, Protocol):  # cataract only so far
 
 
 class FluxBackend:  # every call is paid
-    def enhance_image(self, image: Frame, prompt: str) -> Frame: ...
-    def enhance_clip(self, clip: Path, prompt: str, *, out: Path) -> Path: ...
+    def enhance_image(self, image: Frame, prompt: str, styles: Sequence[Path] = ()) -> Frame: ...
+    def enhance_clip(
+        self,
+        clip: Path,
+        prompt: str,
+        styles: Sequence[Path] = (),
+        *,
+        seconds: int,
+        aspect_ratio: str,
+        out: Path,
+    ) -> Path: ...
 ```
 
 Each condition owns its prompts, so that adding a condition needs no edit in `enhancement/`.

@@ -58,7 +58,7 @@ The rules for file types, image output, and video output are the same as for `si
 | `--focus` | off | also remove distractions and zoom in on the main action. Compare the result with the source, because FLUX decides what the main action is |
 | `--dry-run` | off | print the number of segments, the seconds, and the estimated cost. Sends nothing and needs no key |
 | `--rate` | none | credits per image, or per second of video, for the estimate of `--dry-run`. Prices are on https://docs.bfl.ai/quick_start/pricing |
-| `--max-seconds` | `60` | refuse a longer video. FLUX itself takes at most 15 s, and longer video is not split yet |
+| `--max-seconds` | `60` | refuse a video that is billed for longer. FLUX bills whole seconds and at least 5. We send at most 15 s, and longer video is not split yet |
 
 `--look`, `--focus`, and `--dry-run` exit with code 2 without `--backend bfl`.
 
@@ -88,4 +88,4 @@ List registered conditions with a one-line description and the disclaimer.
 ## Output conventions
 
 - Video progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
-- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer. An `enhance` report also has `backend`, which is `classic` or `bfl`. For `bfl` it also has the look, the focus setting, and the full prompt.
+- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer. An `enhance` report also has `backend`, which is `classic` or `bfl`. For `bfl` it also has the look, the focus setting, the names of the style images, and the full prompt.

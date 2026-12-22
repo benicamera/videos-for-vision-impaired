@@ -44,7 +44,7 @@ data/            gitignored: local media, caches, outputs
 
 - Branch per task; focused commits with imperative subjects ("Add cataract bloom filter").
 - Docs change together with behaviour.
-- Never commit: media files (except small sample images and clips of a few seconds in `examples/`), `.env`, API keys, cache directories.
+- Never commit: media files (except small sample images and clips of a few seconds in `examples/`, and the style images), `.env`, API keys, cache directories.
 
 ## Docs
 

@@ -1,6 +1,6 @@
 # 0001: FLUX backend and video strategy
 
-- Status: accepted (revised 2026-12-22)
+- Status: accepted (revised 2026-12-22). The choice of FLUX Video Edit is superseded by [0002](0002-style-images.md)
 - Date: 2026-12-22
 
 ## Context

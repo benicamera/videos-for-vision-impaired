@@ -4,7 +4,7 @@ A Python CLI and data pipeline that makes video and images more accessible for p
 
 Given an input video or image, it can:
 
-- **Enhance** it for a specific condition either with classic filters that undo the simulated condition as far as the display allows, or by restyling it with FLUX (paid, FLUX 3.1 Image for stills and FLUX Video Edit for clips of up to 15 seconds).
+- **Enhance** it for a specific condition either with classic filters that undo the simulated condition as far as the display allows, or by restyling it with FLUX (paid, FLUX 3.1 Image for stills and FLUX 3.1 Video for clips of up to 15 seconds).
 - **Simulate** the condition with deterministic, static filters, so you can preview what an affected viewer sees and compare before and after.
 
 Supported conditions (initially):

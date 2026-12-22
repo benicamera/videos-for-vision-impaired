@@ -33,7 +33,9 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         body = json.loads(self.rfile.read(int(self.headers["content-length"])))
         self.server.submitted.append((self.path, body))
-        self.server.media = b64decode(body["video"] if "video" in body else body["images"][0])
+        self.server.media = b64decode(
+            body["images"][0] if "images" in body else body["references"][-1]["base64"]
+        )
         self.reply({"id": "1", "polling_url": f"{self.server.url}/poll"}, self.server.submit_status)
 
     def do_GET(self) -> None:
@@ -85,6 +87,10 @@ def streams(path: Path) -> dict[str, dict[str, Any]]:
     return {stream["codec_type"]: stream for stream in probed["streams"]}
 
 
+def style_images(condition: str) -> list[bytes]:
+    return [image.read_bytes() for image in CONDITIONS[condition].style.images]
+
+
 def enhance(source: Path, *args: str, condition: str = "macular-degeneration") -> Result:
     command = ["enhance", str(source), "-c", condition, "--backend", "bfl", *args]
     return CliRunner().invoke(app, command)
@@ -107,16 +113,19 @@ def test_image_is_edited_with_the_chosen_prompt(
 
     assert result.exit_code == 0
     assert result.stdout == f"{output}\n"
-    prompt = CONDITIONS[condition].enhancement_prompts(0.9, focus=focus)[look]
+    chosen = CONDITIONS[condition]
+    prompt = chosen.style.prompt_for_image(chosen.enhancement_prompts(0.9, focus=focus)[look])
     ((endpoint, body),) = flux.submitted
     assert endpoint == "/v1/flux-3.1-image"
     assert body["prompt"] == prompt
+    assert [b64decode(image) for image in body["images"][1:]] == style_images(condition)
     image = cv2.imread(str(output))
     assert image is not None
     assert image.shape == (32, 48, 3)
     report = json.loads(photo.with_name("photo_enh.png.report.json").read_text())
     assert report["backend"] == "bfl"
     assert (report["look"], report["focus"], report["prompt"]) == (look, focus, prompt)
+    assert report["style_images"] == [image.name for image in chosen.style.images]
     assert "not a medical device" in report["disclaimer"]
 
 
@@ -130,12 +139,38 @@ def test_clip_is_edited_and_keeps_its_length_and_audio(
 
     assert result.exit_code == 0, result.stderr
     ((endpoint, body),) = flux.submitted
-    assert endpoint == "/v1/flux-tools/video-edit-v1"
-    assert body["prompt"] == CONDITIONS["macular-degeneration"].enhancement_prompts(0.5)["outline"]
+    assert endpoint == "/v1/flux-3.1-video"
+    condition = CONDITIONS["macular-degeneration"]
+    prompt = condition.style.prompt_for_clip(condition.enhancement_prompts(0.5)["outline"])
+    assert body["prompt"] == prompt
+    *styles, video = body["references"]
+    assert [style["type"] for style in styles] == ["image"] * 3
+    assert [b64decode(style["base64"]) for style in styles] == style_images(condition.name)
+    assert video["type"] == "video"
     before, after = streams(clip), streams(output)
     assert after["audio"]["codec_name"] == before["audio"]["codec_name"]
     for key in ("width", "height", "nb_read_frames"):
         assert after["video"][key] == before["video"][key]
+
+
+@pytest.mark.parametrize(
+    ("seconds", "size", "duration", "aspect_ratio"),
+    [(1, "128x72", 5, "16:9"), (5, "72x128", 5, "9:16"), (6.5, "100x98", 7, "1:1")],
+)
+def test_upload_fills_whole_seconds_that_flux_accepts(
+    flux: FakeFlux, tmp_path: Path, seconds: float, size: str, duration: int, aspect_ratio: str
+) -> None:
+    clip = make_clip(tmp_path / "clip.mp4", seconds, size)
+    result = enhance(clip)
+
+    assert result.exit_code == 0, result.stderr
+    ((_, body),) = flux.submitted
+    assert (body["duration"], body["aspect_ratio"]) == (duration, aspect_ratio)
+    upload = tmp_path / "upload.mp4"
+    upload.write_bytes(flux.media)
+    assert int(streams(upload)["video"]["nb_read_frames"]) == duration * 10
+    output = streams(tmp_path / "clip_enh.mp4")["video"]
+    assert output["nb_read_frames"] == streams(clip)["video"]["nb_read_frames"]
 
 
 def test_upload_is_a_720p_mp4_without_the_audio(flux: FakeFlux, tmp_path: Path) -> None:
@@ -158,14 +193,14 @@ def test_dry_run_needs_no_key_and_sends_nothing(
     assert "1 image" in image.stdout
     assert "cost unknown" in image.stdout
     video = enhance(clip, "--dry-run", "--rate", "5")
-    assert "1 segment, 2 s of video, about 10 credits" in video.stdout
+    assert "1 segment, 2 s of video billed as 5 s, about 25 credits" in video.stdout
 
     assert flux.submitted == []
     assert set(photo.parent.iterdir()) == before
 
 
 @pytest.mark.parametrize(
-    ("seconds", "args"), [(2, ["--max-seconds", "1"]), (16, []), (16, ["--dry-run"])]
+    ("seconds", "args"), [(2, ["--max-seconds", "4"]), (16, []), (16, ["--dry-run"])]
 )
 def test_too_long_clip_is_refused_before_paying(
     flux: FakeFlux, tmp_path: Path, seconds: float, args: list[str]

@@ -31,6 +31,7 @@ class FluxReport(RunReport):
     backend: Literal["bfl"] = "bfl"
     look: str
     focus: bool
+    style_images: list[str]
     prompt: str
 
 
