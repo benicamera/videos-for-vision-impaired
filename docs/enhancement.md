@@ -34,7 +34,7 @@ The baseline is tuned to this simulation. A good score against the same simulati
 
 1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX 3.1 Video, with the style images of the condition and a prompt describing the target look and what must stay unchanged.
 2. **Conservative by default.** Prompts say what to keep ("keep the camera, framing, timing, faces and on-screen text exactly as in the source").
-3. **Deterministic post-processing** (sharpen, local contrast / CLAHE, tone-mapping, optional upscale) applied after the model, driven by `Condition.enhancement_params`. This is cheap, always available, and doubles as the `--backend fake` behaviour.
+3. **Deterministic post-processing** (*planned*: sharpen, local contrast / CLAHE, tone-mapping, optional upscale) applied after the model, driven by `Condition.enhancement_params`. It would be cheap, always available, and double as the `--backend fake` behaviour.
 
 ## Pipeline for video (planned)
 
@@ -159,7 +159,7 @@ The warehouse is also the scene of a style image, so a clip of another scene wou
 
 A change to a prompt changes the results, and later the cache keys.
 
-## Evaluation
+## Evaluation (planned)
 
 Run the enhanced output through the same condition's `simulate` filter (`vfvi compare`). Compare FLUX with the classic baseline at the same severity, not only with the original. Candidate metrics, computed on the simulated views:
 

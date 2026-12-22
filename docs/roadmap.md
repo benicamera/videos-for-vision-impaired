@@ -14,6 +14,13 @@
 6. **M5 Compare and evaluation:** `vfvi compare`, the metrics from `docs/enhancement.md`, an evaluation script over a small test set.
 7. **M6 Extras:** more conditions (glaucoma, colour-vision deficiency), a local FLUX.2 [dev] backend, batch mode.
 
+## Planned usage
+
+```bash
+# Side-by-side: original | simulated-original | enhanced | simulated-enhanced
+vfvi compare input.mp4 --condition cataract -o compare.mp4
+```
+
 ## Open questions
 
 Resolve these with the owner before or during the milestone named.
