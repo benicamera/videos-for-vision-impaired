@@ -11,7 +11,7 @@ from vision_assist.frames import FloatImage, Frame
 
 _MAX_SIGMA_PX = 8.0
 
-_LUMINANCE = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
+_LUMINANCE = np.array([[0.2126, 0.7152, 0.0722]], dtype=np.float32)
 
 _CODES = np.arange(256) / 255
 _SRGB_TO_LINEAR = np.where(
@@ -21,7 +21,7 @@ _SRGB_TO_LINEAR = np.where(
 
 def to_linear(frame: Frame) -> FloatImage:
     """Decode sRGB code values to linear light."""
-    return np.take(_SRGB_TO_LINEAR, frame)
+    return np.asarray(cv2.LUT(frame, _SRGB_TO_LINEAR), dtype=np.float32)
 
 
 def to_srgb(img: FloatImage) -> Frame:
@@ -33,13 +33,13 @@ def to_srgb(img: FloatImage) -> Frame:
 
 def tint(img: FloatImage, gain: tuple[float, float, float]) -> FloatImage:
     """Multiply each RGB channel by its gain."""
-    return img * np.array(gain, dtype=np.float32)
+    return np.asarray(cv2.transform(img, np.diag(gain)), dtype=np.float32)
 
 
 def adjust_contrast(img: FloatImage, factor: float) -> FloatImage:
     """Scale each pixel's distance from the mean luminance by `factor`."""
-    mean = float(np.mean(img @ _LUMINANCE, dtype=np.float64))
-    return img * factor + mean * (1 - factor)
+    mean = cv2.mean(cv2.transform(img, _LUMINANCE))[0]
+    return np.asarray(cv2.addWeighted(img, factor, img, 0, mean * (1 - factor)), dtype=np.float32)
 
 
 def gaussian_blur(img: FloatImage, sigma: float) -> FloatImage:
@@ -71,4 +71,4 @@ def bloom(
 
 def shadow_crush(img: FloatImage, gamma: float) -> FloatImage:
     """Raise to the power `gamma`. Above 1, shadows lose a larger share of light than highlights."""
-    return img**gamma
+    return np.asarray(cv2.pow(img, gamma), dtype=np.float32)

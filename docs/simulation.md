@@ -19,6 +19,7 @@ The cataract filters are implemented. `radial_mask`, `apply_scotoma`, `warp_disp
 
 ## Rules
 
+- Use a `cv2` or PIL function when one does the step. Write `numpy` only for steps that neither covers in float linear light, such as sRGB encoding and the bloom blend. PIL's filters mostly work on 8-bit images, so they fit only outside linear light.
 - Work in **linear light** in every filter (convert from sRGB, convert back). Document where a primitive deliberately skips this.
 - Sizes (σ, radii) are relative to `min(H, W)` so results look the same at any resolution.
 - Anything stochastic takes an explicit `seed`. Displacement fields are generated **once per video** and reused every frame, so the distortion doesn't shimmer. Slow temporal drift is optional and is also seeded.
