@@ -30,7 +30,7 @@ The baseline is tuned to this simulation. A good score against the same simulati
 
 ## FLUX approach
 
-`vfvi enhance --backend bfl` edits one image or one clip of at most 15 s with the prompts below. Both macular degeneration prompts have been tried on one clip on the real API (see "Trial results"). Sections marked *planned* do not exist yet.
+`vfvi enhance --backend bfl` edits one image or one clip of at most 15 s with the prompts below. The three condition prompts have been tried on one clip on the real API (see "Trial results"). Sections marked *planned* do not exist yet.
 
 1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX Video Edit (default) or FLUX 3.1 Video, with a prompt describing the target look and what must stay unchanged.
 2. **Conservative by default.** Prompts say what to keep ("keep the camera, framing, timing, faces and on-screen text exactly as in the source").
@@ -106,7 +106,13 @@ Trial of `outline` on the same clip, same day, one run at severity 1:
 - **Steady:** the walk, the camera, and the layout match the source, and the outlines hold their place in consecutive frames.
 - **Changed details:** the black and yellow hazard tape became a plain yellow line, a line that is partly black became red, and a red fire extinguisher and a blue bin became grey. Colours and markings that carry a meaning can get lost, so compare each result with the source.
 
-The cataract prompt, `focus=True`, and longer clips are untested on video.
+Trial of the cataract prompt on the same clip, same day, one run at severity 1, compared with the classic filter at the same severity:
+
+- **Faithful:** the scene stays a realistic video, and the hazard tape, the fire extinguisher, and the colours of objects are kept. The jacket is a clearer blue.
+- **Moderate effect:** the vest and the red floor lines stand out more. RMS contrast rises from 37 to 42, but the picture gets darker (mean brightness 85 instead of 99) and dark corners lose detail.
+- **Weaker than the classic filter in the simulated view** (severity 1): RMS contrast is 17.3 for the source, 18.5 for FLUX, and 29.3 for the classic filter. The classic filter is built to undo this simulation, so the comparison favours it. Without the simulation it looks harsh and noisy, and FLUX looks natural.
+
+`focus=True` and longer clips are untested on video.
 
 A change to a prompt changes the results, and later the cache keys.
 
