@@ -23,24 +23,18 @@ Apply static filters. No network, deterministic.
 | `--seed` | `0` | planned: seed for any noise component. The macular degeneration distortion uses a fixed seed for now |
 | `--gaze X,Y` | centre | planned: normalised fixation point. The macular scotoma is always at the frame centre for now |
 
-Images use `.png`, `.jpg`, or `.jpeg`. Videos use `.mp4`, `.mov`, or `.mkv`. Any other extension exits with code 2. The input and the output must both be images or both be videos. The output cannot be the input file.
+The input and the output must both be images (`.png`, `.jpg`, `.jpeg`) or both be videos (`.mp4`, `.mov`, `.mkv`). Any other extension or combination exits with code 2. The output cannot be the input file.
 
-### Image output
+An image output is 8-bit RGB. EXIF orientation is applied to the pixels. Transparency, colour profiles, and other metadata are dropped.
 
-The output is 8-bit RGB. EXIF orientation is applied to the pixels. Transparency, colour profiles, and other metadata are dropped.
+A video output is H.264 (CRF 18, 8-bit, BT.709).
 
-### Video output
-
-Video needs `ffmpeg` and `ffprobe` on `PATH`. If one is missing, the command exits with code 2.
-
-- **Video:** H.264, 8-bit, tagged as BT.709. Only the first video track is used.
-- **Frame rate:** constant, at the average rate of the source. A source with a variable frame rate keeps its timing and stays in step with the audio.
-- **Size:** same as the source, with two exceptions. Non-square pixels are scaled to square ones, and odd sides grow by one pixel. Rotation is applied to the pixels.
-- **Audio:** every track is kept. It is copied unchanged if the input and the output have the same extension, and encoded as AAC if not.
-- **Dropped:** subtitles, chapters, and metadata, including the titles and languages of audio tracks.
-- **HDR:** not tone mapped, so the colours of an HDR source will be off.
-- **Cut-off input:** if a video ends more than a second before the length that its video track states, the command exits with code 4. MKV files often do not state one, so a cut-off MKV can give a shorter output.
-- **Severity 0:** the video is still encoded again, so the frames are close to the source but not bit-exact.
+- **Frame rate.** The output has a constant rate, the average rate of the input. Variable-rate input gets repeated or dropped frames, so it stays in sync.
+- **Size.** Rotation is applied to the pixels, and pixels become square. An odd width or height shrinks by one pixel, because H.264 needs even ones.
+- **Audio.** Audio tracks are copied unchanged when the input and output extensions match. Otherwise they are converted to AAC.
+- **Dropped.** Subtitles and metadata, such as the recording location, are not kept.
+- **Severity 0.** The filter changes nothing, but the video is still encoded again.
+- **HDR.** HDR10 and HLG video exits with code 2, because its colours would come out wrong. Some phones record HLG by default.
 
 ## `vfvi enhance INPUT` (planned)
 
@@ -76,11 +70,11 @@ List registered conditions with a one-line description and the disclaimer.
 | Code | Meaning |
 |---|---|
 | 0 | success |
-| 2 | user error (bad args, missing file, ffmpeg, or key) |
+| 2 | user error (bad args, missing file or key) |
 | 3 | backend/API failure (planned) |
 | 4 | a file cannot be read, decoded, encoded, or written |
 
 ## Output conventions
 
-- Progress goes to stderr; only the final output path goes to stdout, so the command can be scripted. The progress bar for video appears only in a terminal.
+- Video progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
 - Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer.

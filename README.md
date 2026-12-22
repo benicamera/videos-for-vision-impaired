@@ -19,7 +19,7 @@ Supported conditions (initially):
 
 ## Usage
 
-You need Python 3.11+ and [uv](https://docs.astral.sh/uv/). Video also needs [ffmpeg](https://ffmpeg.org/).
+You need Python 3.11+ and [uv](https://docs.astral.sh/uv/). Video also needs `ffmpeg` and `ffprobe` on `PATH`.
 
 ```bash
 uv sync
@@ -30,8 +30,8 @@ uv run vfvi simulate photo.jpg --condition cataract --severity 0.6 -o out.jpg
 # Simulate how a person with macular degeneration might see it
 uv run vfvi simulate photo.jpg --condition macular-degeneration --severity 0.6 -o out_amd.jpg
 
-# Simulate a video. The output keeps the original audio
-uv run vfvi simulate clip.mp4 --condition cataract --severity 0.6 -o clip_out.mp4
+# Simulate a video, keeping its audio
+uv run vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out.mp4
 
 # List the conditions
 uv run vfvi conditions
@@ -70,7 +70,7 @@ AI coding agents: start with [AGENTS.md](AGENTS.md).
 
 ## Requirements
 
-Python 3.11+. Video needs `ffmpeg` and `ffprobe` on `PATH`. The planned enhancement will need a BFL API key (`BFL_API_KEY`). Simulation needs no key.
+Python 3.11+, and `ffmpeg` for video. The planned enhancement will need a BFL API key (`BFL_API_KEY`). Simulation needs no key.
 
 ## License
 

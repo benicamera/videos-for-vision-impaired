@@ -11,16 +11,12 @@ import typer
 from vision_assist.conditions.base import Condition
 from vision_assist.conditions.registry import CONDITIONS
 from vision_assist.core.errors import UserError, VisionAssistError
-from vision_assist.core.media import (
-    IMAGE_SUFFIXES,
-    VIDEO_SUFFIXES,
-    probe_video,
-    read_frames,
-    read_image,
-    write_image,
-    write_video,
-)
+from vision_assist.core.media import IMAGE_SUFFIXES, read_image, write_image
+from vision_assist.core.pipeline import map_frames
 from vision_assist.core.report import SimulationReport, write_report
+from vision_assist.core.video import VIDEO_SUFFIXES, probe_video, read_frames, write_video
+
+_SUFFIXES = ", ".join(IMAGE_SUFFIXES + VIDEO_SUFFIXES)
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -32,8 +28,7 @@ app = typer.Typer(
 @app.command()
 def simulate(
     input_path: Annotated[
-        Path,
-        typer.Argument(metavar="INPUT", help="PNG or JPEG image, or MP4, MOV, or MKV video."),
+        Path, typer.Argument(metavar="INPUT", help=f"Image or video ({_SUFFIXES}).")
     ],
     condition_name: Annotated[
         str, typer.Option("--condition", "-c", help=f"One of: {', '.join(CONDITIONS)}.")
@@ -43,11 +38,7 @@ def simulate(
     ] = 0.5,
     output_path: Annotated[
         Path | None,
-        typer.Option(
-            "--output",
-            "-o",
-            help="Image path for an image, video path for a video. Defaults to <input>_sim.<ext>.",
-        ),
+        typer.Option("--output", "-o", help="Defaults to <input>_sim.<ext>."),
     ] = None,
 ) -> None:
     """Apply a condition's filters to an image or a video. Deterministic, no network."""
@@ -55,8 +46,8 @@ def simulate(
         condition = _parse_condition(condition_name)
         _check_severity(severity)
         output = _resolve_output(input_path, output_path)
-        if _is_video(input_path):
-            _simulate_video(input_path, output, condition, severity)
+        if output.suffix.lower() in VIDEO_SUFFIXES:
+            _simulate_video(condition, severity, input_path, output)
         else:
             write_image(output, condition.simulate(read_image(input_path), severity))
         write_report(
@@ -82,20 +73,14 @@ def conditions() -> None:
         typer.echo(f"{condition.name}: {condition.description}\n  {condition.disclaimer}")
 
 
-def _simulate_video(input_path: Path, output: Path, condition: Condition, severity: float) -> None:
-    info = probe_video(input_path)
+def _simulate_video(condition: Condition, severity: float, source: Path, output: Path) -> None:
+    video = probe_video(source)
     with (
-        closing(read_frames(input_path, info)) as source,
-        typer.progressbar(
-            source, length=info.frame_count, file=sys.stderr, hidden=not sys.stderr.isatty()
-        ) as frames,
+        closing(read_frames(video)) as frames,
+        typer.progressbar(frames, length=video.frame_count, file=sys.stderr) as progress,
     ):
-        simulated = (condition.simulate(frame, severity) for frame in frames)
-        write_video(output, simulated, info.fps, audio_from=input_path)
-
-
-def _is_video(path: Path) -> bool:
-    return path.suffix.lower() in VIDEO_SUFFIXES
+        simulated = map_frames(lambda frame: condition.simulate(frame, severity), progress)
+        write_video(output, simulated, video)
 
 
 def _parse_condition(name: str) -> Condition:
@@ -115,9 +100,8 @@ def _resolve_output(input_path: Path, output_path: Path | None) -> Path:
     output = output_path or input_path.with_stem(f"{input_path.stem}_sim")
     for path in (input_path, output):
         if path.suffix.lower() not in IMAGE_SUFFIXES + VIDEO_SUFFIXES:
-            supported = ", ".join(IMAGE_SUFFIXES + VIDEO_SUFFIXES)
-            raise UserError(f"unsupported file type: {path} (choose from: {supported})")
-    if _is_video(input_path) != _is_video(output):
+            raise UserError(f"unsupported file type: {path} (supported: {_SUFFIXES})")
+    if (input_path.suffix.lower() in VIDEO_SUFFIXES) != (output.suffix.lower() in VIDEO_SUFFIXES):
         raise UserError(f"input and output must both be images or both be videos: {output}")
     if not output.parent.is_dir():
         raise UserError(f"output directory not found: {output.parent}")

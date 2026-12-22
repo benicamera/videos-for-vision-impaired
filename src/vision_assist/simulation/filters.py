@@ -68,7 +68,8 @@ def bloom(
     A pixel starts to glow when its brightest channel passes `threshold` and glows fully at 1.
     """
     # Adding the glow instead would clip large white areas and lose their tint.
-    peak = source.max(axis=2, keepdims=True)
+    red, green, blue = cv2.split(source)
+    peak = cv2.max(cv2.max(red, green), blue)[..., np.newaxis]
     coverage = np.clip((peak - threshold) / (1 - threshold), 0, 1)
     glow = strength * gaussian_blur(np.concatenate([source * coverage, coverage], axis=2), radius)
     return img * (1 - glow[..., 3:]) + glow[..., :3]

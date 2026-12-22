@@ -1,12 +1,12 @@
 # Architecture
 
-**Implemented:** `simulate` for cataract and macular degeneration on images and video. An image is read, filtered, and written. A video goes through probe, decode, simulate, and encode, one frame at a time. Both get a report. Everything marked *planned* below, and every enhancement stage in the diagram, does not exist yet.
+**Implemented:** `simulate` for cataract and macular degeneration on images and video. It follows the left branch of the diagram (1, 2, 3a, 6, 7). Everything marked *planned* below, and every enhancement stage in the diagram, does not exist yet.
 
 ## Pipeline
 
 ```mermaid
 flowchart TD
-    IN[/"input (video | image)"/] --> P["1 probe<br/>ffprobe → VideoInfo"]
+    IN[/"input (video | image)"/] --> P["1 probe<br/>ffprobe → MediaInfo"]
     P --> D["2 decode<br/>ffmpeg → frames (lazy)<br/>enhance: segment files"]
     D -->|simulate| S["3a simulate<br/>Condition.simulate(frame, severity)"]
     D -->|enhance| G["3b segment<br/>scene cuts → clips ≤ 15 s"]
@@ -26,10 +26,11 @@ flowchart TD
 cli.py          typer app; validates arguments, no filter logic
 frames.py       array types: Frame (sRGB uint8), FloatImage (linear float32)
 core/
-  media.py      image and video read and write (video via ffmpeg subprocess), atomic file writes
+  media.py      image read and write, atomic file writes
+  video.py      video probe, decode, and encode via ffmpeg subprocesses
   report.py     run report model + writer
   errors.py     UserError, MediaError and their exit codes
-  pipeline.py   planned: orchestrates stages; pure of CLI concerns
+  pipeline.py   runs a frame transform over a stream in parallel threads; planned: enhance stages
   config.py     planned: pydantic models: RunConfig, Severity, paths
 conditions/
   base.py       Condition protocol (see below), the shared disclaimer, and `lerp` for severity
@@ -76,14 +77,14 @@ class EnhancementBackend(Protocol):
 ## Design principles
 
 1. **Conditions are plugins.** Adding one means adding a file in `conditions/` and registering it. No change to `pipeline.py` or the CLI (the CLI choices come from the registry).
-2. **Streaming.** Frames flow through generators; memory stays bounded.
+2. **Streaming.** Frames flow through generators; memory stays bounded. `map_frames` holds at most one more frame than there are CPU threads.
 3. **Cost-aware.** Billing is per second of output video; `--dry-run` and `--max-seconds` are mandatory. See `docs/enhancement.md`.
 4. **Cache everything paid.** Key: hash(frame bytes, prompt, model, params, seed).
 5. **Reproducible.** Every run writes a report containing everything needed to reproduce it.
 
 ## Errors
 
-- User errors (bad path, unknown condition, missing ffmpeg, missing key): `UserError`, exit code 2, one-line message.
+- User errors (bad path, unknown condition, missing key): `UserError`, exit code 2, one-line message.
 - Files that cannot be read, decoded, encoded, or written: `MediaError`, exit code 4, one-line message.
 - Backend failures (planned): retried with backoff for 429/5xx; otherwise `BackendError`, exit code 3.
-- Never leave a partial output file: write to a temp name, rename on success. A failure or Ctrl-C also stops ffmpeg.
+- Never leave a partial output file: write to a temp name, rename on success.
