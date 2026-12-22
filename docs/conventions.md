@@ -36,7 +36,7 @@ AGENTS.md  README.md  LICENSE
 docs/            specs and ADRs
 src/vision_assist/
 tests/
-examples/        small sample images: simulation inputs and outputs
+examples/        small sample images and clips: inputs and outputs of the commands
 data/            gitignored: local media, caches, outputs
 ```
 
@@ -44,7 +44,7 @@ data/            gitignored: local media, caches, outputs
 
 - Branch per task; focused commits with imperative subjects ("Add cataract bloom filter").
 - Docs change together with behaviour.
-- Never commit: media files (except small sample images in `examples/`), `.env`, API keys, cache directories.
+- Never commit: media files (except small sample images and clips of a few seconds in `examples/`), `.env`, API keys, cache directories.
 
 ## Docs
 

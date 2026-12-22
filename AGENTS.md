@@ -48,7 +48,7 @@ Keep docs and code in sync: a change to behaviour updates the matching doc in th
 5. **Conditions are plugins with parameters, not hard-coded branches.** Adding a condition must not require edits to pipeline core (see `docs/architecture.md`).
 6. **Cost safety.** Video is billed per second of output. Any command that would trigger paid API calls must support `--dry-run` (segment count, seconds, estimated cost) and honour `--max-seconds`. Never hard-code prices.
 7. **Don't overclaim medically.** Simulations are approximations, not diagnostic tools. Keep disclaimers from `docs/conditions.md` in user-facing output/docs.
-8. Never commit media, except small sample images in `examples/`. Keep local media in `data/` (gitignored). Tests generate their own synthetic frames.
+8. Never commit media, except small samples in `examples/` (images, and clips of a few seconds). Keep local media in `data/` (gitignored). Tests generate their own synthetic frames.
 
 ## Working agreements
 

@@ -30,7 +30,7 @@ The baseline is tuned to this simulation. A good score against the same simulati
 
 ## FLUX approach
 
-`vfvi enhance --backend bfl` edits one image or one clip of at most 15 s with the prompts below. No clip has been tried on the real API yet. Sections marked *planned* do not exist yet.
+`vfvi enhance --backend bfl` edits one image or one clip of at most 15 s with the prompts below. One clip has been tried on the real API (see "Trial results"). Sections marked *planned* do not exist yet.
 
 1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX Video Edit (default) or FLUX 3.1 Video, with a prompt describing the target look and what must stay unchanged.
 2. **Conservative by default.** Prompts say what to keep ("keep the camera, framing, timing, faces and on-screen text exactly as in the source").
@@ -80,7 +80,7 @@ Removing distractions is the one exception to the faithfulness goal above, becau
 
 ### Trial results
 
-Trial of the condition prompts, 2026-12-22: one still (`examples/rocket.jpg`), one FLUX 3.1 Image edit per prompt version, at severity 1. Clips and faces are untested.
+Trial of the condition prompts, 2026-12-22: one still (`examples/rocket.jpg`), one FLUX 3.1 Image edit per prompt version, at severity 1. Faces are untested.
 
 - **Cataract:** the glare around the lamps is gone, the sky and towers are clearer, and the layout is unchanged.
 - **Macular degeneration, `outline`:** the outlines are bold and the layout is unchanged, but the photo turned into a cartoon.
@@ -93,6 +93,14 @@ Trial of the combined prompts (`focus=True`), same day, same photo, one edit eac
 - **Cataract, `photo`:** the buildings are gone, and FLUX invented a blue sky and a horizon.
 - **Macular degeneration, `photo`:** the real buildings stayed, slightly blurred. The street is empty.
 - **Macular degeneration, `outline`:** the real buildings stayed, blurred. Only the skateboarder and the board have outlines, and they still look like a photo. FLUX invented road markings.
+
+Trial of a clip, same day: one FLUX Video Edit run of the macular degeneration `photo` prompt on `examples/warehouse.mp4` (3 s, a worker walking away from the camera), at severity 1. It took 21 s.
+
+- **Faithful:** in the frames checked, the worker, the walk, the camera, the floor markings, and the background match the source. There is no sign of flicker: the left edge of the background changes less from frame to frame than in the source.
+- **Weak effect:** the floor is darker (mean brightness 86 instead of 99), but the overall contrast is the same and the worker barely stands out more. In the simulated view the two clips look almost alike. The bright vest already stood out in the source, so a clip with a low-contrast subject would be a better test.
+- **Size:** 1248x704 and 73 frames, from 1280x720 and 72 frames.
+
+`outline`, the cataract prompt, `focus=True`, and longer clips are untested on video.
 
 A change to a prompt changes the results, and later the cache keys.
 

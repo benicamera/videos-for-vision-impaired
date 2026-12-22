@@ -39,8 +39,21 @@ Regenerate the output and its report from the repository root:
 uv run vfvi simulate examples/rocket.jpg -c macular-degeneration -s 0.6 -o examples/rocket_macular_degeneration.jpg
 ```
 
+## FLUX enhancement of a clip
+
+- Input: [warehouse.mp4](warehouse.mp4), 3 seconds of a worker walking through a warehouse
+- Output, severity 1: [warehouse_enhanced.mp4](warehouse_enhanced.mp4), with a darker floor and the same scene. The effect is mild (see [Trial results](../docs/enhancement.md#trial-results)).
+
+This command needs `BFL_API_KEY` and **costs money**. FLUX gives a slightly different result each time. Add `--dry-run` to only see what would be sent.
+
+```bash
+uv run vfvi enhance examples/warehouse.mp4 -c macular-degeneration -s 1 --backend bfl -o examples/warehouse_enhanced.mp4
+```
+
 ## Limits and source
 
 The simulations are approximations. They are not medical devices and must not be used for diagnosis.
 
 `rocket.jpg` is a [SpaceX photo](https://www.flickr.com/photos/spacexphotos/16511594820/) released into the public domain. The copy comes from the [scikit-image sample data](https://github.com/scikit-image/scikit-image/blob/v0.24.0/skimage/data/rocket.jpg).
+
+`warehouse.mp4` is cut from `worker-zone-detection.mp4` in Intel's [sample-videos](https://github.com/intel-iot-devkit/sample-videos), licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: seconds 3 to 6 only, scaled to 1280x720, 24 fps, no audio. `warehouse_enhanced.mp4` is an AI edit of that cut, made with FLUX. The same licence and credit apply to both.
