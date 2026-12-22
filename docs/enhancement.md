@@ -75,11 +75,13 @@ Every FLUX edit, of a still or a clip, with or without `--focus`, gets three sta
 
 | Image | Scene | Why |
 |---|---|---|
-| `1_warehouse.jpg` | a worker from behind, in even indoor light | derived from the FLUX edits of `examples/warehouse.mp4`, with their faults corrected |
+| `1_warehouse.jpg` | a worker from behind, in even indoor light | a typical wide shot, from a frame of `examples/warehouse.mp4` |
 | `2_street.jpg` | a cyclist at night, with lamps | keeps dark scenes dark |
 | `3_kitchen.jpg` | two people close up, at a window | shows faces and skin |
 
 The scenes are the same for both conditions, so only the look differs. Three is a compromise: with one image, FLUX also copied its lighting (see "Trial results"). The street and the kitchen were generated with FLUX and show no real people. The signs in the street are blank, so that they suggest no text.
+
+All six are FLUX 3.1 Image edits of plain source photos with the prompt of the condition at severity 1 and its first look, without style images. So they show the strongest look, at every `--severity`. Severity itself only picks the word in the prompt (see "Severity" above), so a low severity can still give a strong result. This is untested: all trials ran at severity 1.
 
 To change the style, replace the `.jpg` files of a condition. A request takes at most 8 references for a clip and 10 images for a still, including the source.
 
@@ -146,10 +148,10 @@ With one style image (the warehouse) and FLUX 3.1 Video, on `examples/goal/origi
 - **`outline` with `focus`:** the zoom follows the penalty into the goal, and the kick, the dive, and the goal match the source. Some raised arms and the shirt numbers are invented. There was no run without the style image to compare with.
 - **Still (`examples/rocket.jpg`):** dusk became daytime for cataract, and FLUX invented the letters "ISS" on the rocket for `outline`.
 
-With the three style images and the final prompt:
+With the final prompt and a first set of three style images. That set showed the same scenes, but was refined with other prompts. The set in the package has only been tried on `examples/rocket.jpg`, where dusk stays dusk as well:
 
 - **Still (`examples/rocket.jpg`):** dusk stays dusk, and there are no invented letters.
-- **`examples/warehouse.mp4`, `outline` with `focus`:** the walk, the pose, and the layout match. The outlines are bold and the floor is calm. Half of the hazard tape lost its stripes, because the style image had the same fault. The style image is corrected, but the run was not repeated.
+- **`examples/warehouse.mp4`, `outline` with `focus`:** the walk, the pose, and the layout match. The outlines are bold and the floor is calm. Half of the hazard tape lost its stripes, because the style image had the same fault. The current one has all its stripes, but the run was not repeated.
 - **`examples/warehouse.mp4`, cataract:** faithful, with crisper edges, but the contrast in the simulated view does not improve (22.9, source 23.9, Video Edit 25.7).
 - **`examples/goal/original.mp4`:** FLUX refused both runs as "Protected Content", although it had accepted the clip before. Refused runs are not charged. The effect of three style images on this clip is therefore unknown.
 

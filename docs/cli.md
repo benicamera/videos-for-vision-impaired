@@ -44,7 +44,7 @@ Counteract the given condition. The default is classic filters: no network, dete
 | Flag | Default | Meaning |
 |---|---|---|
 | `-c/--condition` | required | `cataract` or `macular-degeneration`. The classic filters support only `cataract` and exit with code 2 for the other |
-| `-s/--severity` | `0.5` | float 0–1: the severity to counteract. FLUX has three steps, and 0 is still a subtle, paid edit |
+| `-s/--severity` | `0.5` | float 0–1: the severity to counteract. FLUX has three steps, and 0 is still a paid edit. Its style images always show severity 1, so a low severity may still look strong |
 | `-o/--output` | `<input>_enh.<ext>` | as above |
 
 The rules for file types, image output, and video output are the same as for `simulate`.

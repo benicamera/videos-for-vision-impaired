@@ -10,6 +10,7 @@ A prompt alone gave uneven results. For cataract FLUX changed little. For macula
 ## Decision
 
 - Every FLUX edit gets three static style images of its condition. They are part of the package.
+- The style images are made with the prompt of the condition at severity 1, and they are the same at every severity.
 - Each condition declares its `style`: the images and the traits to take from them.
 - Clips go to FLUX 3.1 Video. FLUX Video Edit is no longer used.
 
@@ -21,4 +22,5 @@ A prompt alone gave uneven results. For cataract FLUX changed little. For macula
   - It follows the framing of the source less strictly, and it redraws small details such as gestures and shirt numbers.
   - It supports 8 aspect ratios. A clip with another shape gets the nearest one.
   - It is not hosted in the EU.
-  - The package grows by about 1.3 MB.
+  - `--severity` only changes one word of the prompt, so a low severity may still look strong. This is untested.
+  - The package grows by about 1.4 MB.
