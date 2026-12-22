@@ -1,6 +1,8 @@
 """Still image reading and atomic file writing."""
 
 import os
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 import cv2
@@ -39,10 +41,17 @@ def write_image(path: Path, frame: Frame) -> None:
 
 def write_atomic(path: Path, data: bytes) -> None:
     """Write `data` to `path` so that the file is either complete or untouched."""
+    with atomic_path(path) as temp:
+        temp.write_bytes(data)
+
+
+@contextmanager
+def atomic_path(path: Path) -> Iterator[Path]:
+    """Yield a temporary path that replaces `path` on success and is removed on failure."""
     temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
         try:
-            temp.write_bytes(data)
+            yield temp
             os.replace(temp, path)
         finally:
             temp.unlink(missing_ok=True)

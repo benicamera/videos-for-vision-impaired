@@ -1,6 +1,6 @@
 # Architecture
 
-**Implemented:** `simulate` for cataract on PNG and JPEG images. It reads the image, applies the filter, then writes the image and its report. Everything marked *planned* below, and every video and enhancement stage in the diagram, does not exist yet.
+**Implemented:** `simulate` for cataract on images and video. It follows the left branch of the diagram (1, 2, 3a, 6, 7). Everything marked *planned* below, and every enhancement stage in the diagram, does not exist yet.
 
 ## Pipeline
 
@@ -26,10 +26,11 @@ flowchart TD
 cli.py          typer app; validates arguments, no filter logic
 frames.py       array types: Frame (sRGB uint8), FloatImage (linear float32)
 core/
-  media.py      image read and write, atomic file writes; planned: video via ffmpeg subprocess
+  media.py      image read and write, atomic file writes
+  video.py      video probe, decode, and encode via ffmpeg subprocesses
   report.py     run report model + writer
   errors.py     UserError, MediaError and their exit codes
-  pipeline.py   planned: orchestrates stages; pure of CLI concerns
+  pipeline.py   runs a frame transform over a stream in parallel threads; planned: enhance stages
   config.py     planned: pydantic models: RunConfig, Severity, paths
 conditions/
   base.py       Condition protocol (see below) and the shared disclaimer
@@ -76,7 +77,7 @@ class EnhancementBackend(Protocol):
 ## Design principles
 
 1. **Conditions are plugins.** Adding one means adding a file in `conditions/` and registering it. No change to `pipeline.py` or the CLI (the CLI choices come from the registry).
-2. **Streaming.** Frames flow through generators; memory stays bounded.
+2. **Streaming.** Frames flow through generators; memory stays bounded. `map_frames` holds at most one more frame than there are CPU threads.
 3. **Cost-aware.** Billing is per second of output video; `--dry-run` and `--max-seconds` are mandatory. See `docs/enhancement.md`.
 4. **Cache everything paid.** Key: hash(frame bytes, prompt, model, params, seed).
 5. **Reproducible.** Every run writes a report containing everything needed to reproduce it.
