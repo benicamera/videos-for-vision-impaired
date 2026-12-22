@@ -12,6 +12,23 @@ Regenerate the output and its report from the repository root:
 uv run vfvi simulate examples/rocket.jpg -c cataract -s 0.6 -o examples/rocket_cataract.jpg
 ```
 
+## Classic cataract enhancement
+
+The enhanced photo is meant to be seen through the cataract. Compare its simulated view with the simulated view of the original above.
+
+| Enhanced, severity 0.6 | Simulated view of the enhanced photo |
+|---|---|
+| ![The same photo with higher contrast, sharper edges and a bluer sky](rocket_enhanced.jpg) | ![The enhanced photo, blurred by the simulation, with a blue sky and clearer towers](rocket_enhanced_cataract.jpg) |
+
+Regenerate both and their reports from the repository root:
+
+```bash
+uv run vfvi enhance examples/rocket.jpg -c cataract -s 0.6 -o examples/rocket_enhanced.jpg
+uv run vfvi simulate examples/rocket_enhanced.jpg -c cataract -s 0.6 -o examples/rocket_enhanced_cataract.jpg
+```
+
+## About these images
+
 The simulation is an approximation. It is not a medical device and must not be used for diagnosis.
 
 `rocket.jpg` is a [SpaceX photo](https://www.flickr.com/photos/spacexphotos/16511594820/) released into the public domain. The copy comes from the [scikit-image sample data](https://github.com/scikit-image/scikit-image/blob/v0.24.0/skimage/data/rocket.jpg).
