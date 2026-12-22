@@ -2,7 +2,7 @@
 
 Console script: `vfvi` (package `vision_assist`). Built with `typer`.
 
-**Implemented:** `vfvi simulate` on PNG and JPEG images, and `vfvi conditions`. Anything marked *planned* does not exist yet.
+**Implemented:** `vfvi simulate` and the classic `vfvi enhance` on PNG and JPEG images, and `vfvi conditions`. Anything marked *planned* does not exist yet.
 
 ## Global options (planned)
 
@@ -27,26 +27,35 @@ The input and the output must be `.png`, `.jpg`, or `.jpeg`. Any other extension
 
 The output is 8-bit RGB. EXIF orientation is applied to the pixels. Transparency, colour profiles, and other metadata are dropped.
 
-## `vfvi enhance INPUT` (planned)
+## `vfvi enhance INPUT`
 
-Restyle with FLUX for the given condition.
+Counteract the given condition with classic filters. No network, deterministic, free. See `docs/enhancement.md` for the method.
 
 | Flag | Default | Meaning |
 |---|---|---|
 | `-c/--condition` | required | as above |
-| `-s/--severity` | `0.5` | tunes prompt and post-processing |
+| `-s/--severity` | `0.5` | float 0–1: the severity to counteract |
+| `-o/--output` | `<input>_enh.<ext>` | as above |
+
+The rules for file types, output format, and overwriting are the same as for `simulate`.
+
+### FLUX flags (planned)
+
+FLUX will restyle the media through the same command. `--severity` will then also tune the prompt.
+
+| Flag | Default | Meaning |
+|---|---|---|
 | `--model` | `video-edit` | `video-edit` (FLUX Video Edit) \| `flux-3.1-video` for video; image model for stills (see `docs/flux-integration.md`) |
 | `--segment-seconds` | `auto` | max segment length (scene-aware, ≤ 15 s) |
 | `--max-seconds` | `60` | hard cap on seconds of video sent to the paid API per run |
 | `--mode` | `full` | `full` (video-native) \| `preview` (keyframe fallback, cheaper) |
 | `--upscale` | off | run FLUX Video Upscale on the result (output of video edit is ≤ 720p) |
 | `--dry-run` | off | print segment count, seconds and cost estimate, call nothing |
-| `--backend` | `bfl` | `bfl` \| `fake` (fake is for tests/demo) |
+| `--backend` | undecided, see `docs/roadmap.md` | `classic` \| `bfl` \| `fake` (fake is for tests/demo) |
 | `--prompt-extra` | none | appended to the generated prompt |
 | `--no-cache` | off | ignore the on-disk cache |
-| `-o/--output` | `<input>_enh.<ext>` | output path |
 
-Reads `BFL_API_KEY` from the environment. If it is missing, exit 2.
+The `bfl` backend reads `BFL_API_KEY` from the environment. If it is missing, exit 2.
 
 ## `vfvi compare INPUT` (planned)
 
@@ -68,5 +77,5 @@ List registered conditions with a one-line description and the disclaimer.
 ## Output conventions
 
 - Progress goes to stderr; only the final output path goes to stdout, so the command can be scripted.
-- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer.
+- Each output has a sidecar `<output>.report.json` with the input, output, condition, severity, tool version, and disclaimer. An `enhance` report also has `backend`, which is `classic`.
 - Video will use the same commands (planned).

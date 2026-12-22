@@ -48,22 +48,57 @@ def test_simulate_writes_the_image_and_its_report(photo: Path, name: str) -> Non
     assert set(photo.parent.iterdir()) == {photo, output, report_path}
 
 
-def test_severity_zero_keeps_every_pixel(photo: Path) -> None:
+def test_enhance_writes_the_image_and_its_report(photo: Path) -> None:
+    cv2.imwrite(str(photo), np.full((32, 48, 3), 120, dtype=np.uint8))
+    output = photo.with_name("out.png")
+    result = run("enhance", photo, "-c", "cataract", "-s", "0.6", "-o", output)
+
+    assert result.exit_code == 0
+    assert result.stdout == f"{output}\n"
+
+    image = cv2.imread(str(output))
+    assert image is not None
+    assert image.shape == (32, 48, 3)
+    blue, green, red = image[16, 24].tolist()
+    assert blue > green > red
+
+    report_path = photo.with_name("out.png.report.json")
+    report = json.loads(report_path.read_text())
+    assert report.pop("tool_version")
+    assert "not a medical device" in report.pop("disclaimer")
+    assert report == {
+        "input": str(photo),
+        "output": str(output),
+        "condition": "cataract",
+        "severity": 0.6,
+        "backend": "classic",
+    }
+    assert set(photo.parent.iterdir()) == {photo, output, report_path}
+
+
+@pytest.mark.parametrize("command", ["simulate", "enhance"])
+def test_severity_zero_keeps_every_pixel(photo: Path, command: str) -> None:
     pixels = np.random.default_rng(0).integers(0, 256, (32, 48, 3), dtype=np.uint8)
     cv2.imwrite(str(photo), pixels)
     output = photo.with_name("out.png")
-    assert run("simulate", photo, "-c", "cataract", "-s", "0", "-o", output).exit_code == 0
+    assert run(command, photo, "-c", "cataract", "-s", "0", "-o", output).exit_code == 0
     result = cv2.imread(str(output))
     assert result is not None
     assert np.array_equal(result, pixels)
 
 
-def test_output_defaults_to_a_sim_suffix_beside_the_input(photo: Path) -> None:
-    result = run("simulate", photo, "-c", "cataract")
-    assert result.stdout == f"{photo.with_name('photo_sim.png')}\n"
-    assert photo.with_name("photo_sim.png").is_file()
+@pytest.mark.parametrize(
+    ("command", "name"), [("simulate", "photo_sim.png"), ("enhance", "photo_enh.png")]
+)
+def test_output_defaults_to_a_suffixed_name_beside_the_input(
+    photo: Path, command: str, name: str
+) -> None:
+    result = run(command, photo, "-c", "cataract")
+    assert result.stdout == f"{photo.with_name(name)}\n"
+    assert photo.with_name(name).is_file()
 
 
+@pytest.mark.parametrize("command", ["simulate", "enhance"])
 @pytest.mark.parametrize(
     ("args", "exit_code"),
     [
@@ -83,7 +118,7 @@ def test_output_defaults_to_a_sim_suffix_beside_the_input(photo: Path) -> None:
     ],
 )
 def test_failure_prints_one_line_and_leaves_the_directory_as_it_was(
-    photo: Path, monkeypatch: pytest.MonkeyPatch, args: list[str], exit_code: int
+    photo: Path, monkeypatch: pytest.MonkeyPatch, command: str, args: list[str], exit_code: int
 ) -> None:
     folder = photo.parent
     monkeypatch.chdir(folder)
@@ -96,7 +131,7 @@ def test_failure_prints_one_line_and_leaves_the_directory_as_it_was(
         return {p: p.read_bytes() if p.is_file() else None for p in folder.rglob("*")}
 
     before = contents()
-    result = run("simulate", *args)
+    result = run(command, *args)
 
     assert result.exit_code == exit_code
     assert result.stdout == ""

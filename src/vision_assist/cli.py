@@ -1,8 +1,9 @@
 """The `vfvi` command line."""
 
+from collections.abc import Callable
 from importlib.metadata import version
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Any
 
 import typer
 
@@ -10,37 +11,92 @@ from vision_assist.conditions.base import Condition
 from vision_assist.conditions.registry import CONDITIONS
 from vision_assist.core.errors import UserError, VisionAssistError
 from vision_assist.core.media import IMAGE_SUFFIXES, read_image, write_image
-from vision_assist.core.report import SimulationReport, write_report
+from vision_assist.core.report import EnhancementReport, RunReport, write_report
+from vision_assist.frames import Frame
 
 app = typer.Typer(
     no_args_is_help=True,
     add_completion=False,
-    help="Simulate how a visual impairment changes what a viewer sees.",
+    help="Simulate how a visual impairment changes what a viewer sees, or offset it.",
 )
+
+
+def _output_option(suffix: str) -> Any:
+    return typer.Option(
+        "--output", "-o", help=f"PNG or JPEG path. Defaults to <input>{suffix}.<ext>."
+    )
+
+
+InputPath = Annotated[Path, typer.Argument(metavar="INPUT", help="PNG or JPEG image.")]
+ConditionName = Annotated[
+    str, typer.Option("--condition", "-c", help=f"One of: {', '.join(CONDITIONS)}.")
+]
+Severity = Annotated[
+    float, typer.Option("--severity", "-s", help="From 0 (unchanged) to 1 (strongest).")
+]
 
 
 @app.command()
 def simulate(
-    input_path: Annotated[Path, typer.Argument(metavar="INPUT", help="PNG or JPEG image.")],
-    condition_name: Annotated[
-        str, typer.Option("--condition", "-c", help=f"One of: {', '.join(CONDITIONS)}.")
-    ],
-    severity: Annotated[
-        float, typer.Option("--severity", "-s", help="From 0 (unchanged) to 1 (strongest).")
-    ] = 0.5,
-    output_path: Annotated[
-        Path | None,
-        typer.Option("--output", "-o", help="PNG or JPEG path. Defaults to <input>_sim.<ext>."),
-    ] = None,
+    input_path: InputPath,
+    condition_name: ConditionName,
+    severity: Severity = 0.5,
+    output_path: Annotated[Path | None, _output_option("_sim")] = None,
 ) -> None:
     """Apply a condition's filters to an image. Deterministic, no network."""
+    _run(
+        lambda condition: condition.simulate,
+        RunReport,
+        input_path,
+        condition_name,
+        severity,
+        output_path,
+        default_suffix="_sim",
+    )
+
+
+@app.command()
+def enhance(
+    input_path: InputPath,
+    condition_name: ConditionName,
+    severity: Severity = 0.5,
+    output_path: Annotated[Path | None, _output_option("_enh")] = None,
+) -> None:
+    """Apply the inverse of a condition's filters to an image. Deterministic, no network."""
+    _run(
+        lambda condition: condition.enhance,
+        EnhancementReport,
+        input_path,
+        condition_name,
+        severity,
+        output_path,
+        default_suffix="_enh",
+    )
+
+
+@app.command()
+def conditions() -> None:
+    """List the conditions that `simulate` and `enhance` accept."""
+    for condition in CONDITIONS.values():
+        typer.echo(f"{condition.name}: {condition.description}\n  {condition.disclaimer}")
+
+
+def _run(
+    transform_of: Callable[[Condition], Callable[[Frame, float], Frame]],
+    report_type: type[RunReport],
+    input_path: Path,
+    condition_name: str,
+    severity: float,
+    output_path: Path | None,
+    default_suffix: str,
+) -> None:
     try:
         condition = _parse_condition(condition_name)
         _check_severity(severity)
-        output = _resolve_output(input_path, output_path)
-        write_image(output, condition.simulate(read_image(input_path), severity))
+        output = _resolve_output(input_path, output_path, default_suffix)
+        write_image(output, transform_of(condition)(read_image(input_path), severity))
         write_report(
-            SimulationReport(
+            report_type(
                 input=input_path,
                 output=output,
                 condition=condition.name,
@@ -55,13 +111,6 @@ def simulate(
     typer.echo(output)
 
 
-@app.command()
-def conditions() -> None:
-    """List the conditions that can be simulated."""
-    for condition in CONDITIONS.values():
-        typer.echo(f"{condition.name}: {condition.description}\n  {condition.disclaimer}")
-
-
 def _parse_condition(name: str) -> Condition:
     if name not in CONDITIONS:
         raise UserError(f"unknown condition '{name}' (choose from: {', '.join(CONDITIONS)})")
@@ -73,10 +122,10 @@ def _check_severity(severity: float) -> None:
         raise UserError(f"severity must be between 0 and 1, got {severity}")
 
 
-def _resolve_output(input_path: Path, output_path: Path | None) -> Path:
+def _resolve_output(input_path: Path, output_path: Path | None, default_suffix: str) -> Path:
     if not input_path.is_file():
         raise UserError(f"input file not found: {input_path}")
-    output = output_path or input_path.with_stem(f"{input_path.stem}_sim")
+    output = output_path or input_path.with_stem(f"{input_path.stem}{default_suffix}")
     for path in (input_path, output):
         if path.suffix.lower() not in IMAGE_SUFFIXES:
             raise UserError(

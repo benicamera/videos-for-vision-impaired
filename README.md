@@ -4,7 +4,7 @@ A Python CLI and data pipeline that makes video and images more accessible for p
 
 Given an input video or image, it can:
 
-- **Enhance** it for a specific condition by restyling it with FLUX 3.1 Video / FLUX Video Edit (image models for stills) (e.g. higher contrast, edge emphasis, re-centred detail).
+- **Enhance** it for a specific condition, either with classic filters that undo the simulated condition as far as the display allows, or (planned) by restyling it with FLUX 3.1 Video / FLUX Video Edit (image models for stills).
 - **Simulate** the condition with deterministic, static filters, so you can preview what an affected viewer sees and compare before and after.
 
 Supported conditions (initially):
@@ -12,9 +12,9 @@ Supported conditions (initially):
 | Condition | Simulation | Enhancement |
 |---|---|---|
 | Macular degeneration (central scotoma, distortion, lost contrast) | planned | planned |
-| Cataract (haze, glare, yellowing, reduced contrast) | still images | planned |
+| Cataract (haze, glare, yellowing, reduced contrast) | still images | still images, classic filters only |
 
-> **Status:** early. Cataract simulation works on PNG and JPEG images. Video, macular degeneration, and enhancement are planned.
+> **Status:** early. Cataract simulation and classic enhancement work on PNG and JPEG images. Video, macular degeneration, and FLUX enhancement are planned.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
@@ -27,13 +27,16 @@ uv sync
 # Simulate how a person with a cataract might see a photo (no network, deterministic)
 uv run vfvi simulate photo.jpg --condition cataract --severity 0.6 -o out.jpg
 
+# Counteract the same cataract with classic filters (no network, deterministic)
+uv run vfvi enhance photo.jpg --condition cataract --severity 0.6 -o enhanced.jpg
+
 # List the conditions
 uv run vfvi conditions
 ```
 
-`simulate` also writes `out.jpg.report.json` with the settings it used.
+Both commands also write a report beside the output, such as `out.jpg.report.json`, with the settings they used.
 
-See [examples/](examples/README.md) for a photo before and after.
+See [examples/](examples/README.md) for a photo before and after each command.
 
 ## Planned usage
 
@@ -57,7 +60,7 @@ See [docs/cli.md](docs/cli.md) for the full specification.
 - [docs/cli.md](docs/cli.md): command reference
 - [docs/conditions.md](docs/conditions.md): the supported conditions and their parameters
 - [docs/simulation.md](docs/simulation.md): static filters
-- [docs/enhancement.md](docs/enhancement.md): FLUX-based enhancement
+- [docs/enhancement.md](docs/enhancement.md): the classic baseline and FLUX-based enhancement
 - [docs/flux-integration.md](docs/flux-integration.md): BFL API notes
 - [docs/conventions.md](docs/conventions.md): code style and testing
 - [docs/roadmap.md](docs/roadmap.md): milestones and open questions
@@ -67,7 +70,7 @@ AI coding agents: start with [AGENTS.md](AGENTS.md).
 
 ## Requirements
 
-Python 3.11+. The planned video support will need `ffmpeg` on `PATH`, and enhancement will need a BFL API key (`BFL_API_KEY`). Simulation needs no key.
+Python 3.11+. The planned video support will need `ffmpeg` on `PATH`, and FLUX enhancement will need a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
 
 ## License
 

@@ -1,6 +1,7 @@
 """Deterministic image filters that conditions compose.
 
-All filters are pure and take and return linear light in 0..1. `sigma` and `radius` are
+All filters are pure and take and return linear light. Displayable light is 0..1. The filters
+that undo others may leave that range, and `to_srgb` clips to it. `sigma` and `radius` are
 fractions of the image's short side, so a value looks the same at any resolution.
 """
 
@@ -55,6 +56,12 @@ def gaussian_blur(img: FloatImage, sigma: float) -> FloatImage:
     return np.asarray(blurred, dtype=np.float32)
 
 
+def sharpen(img: FloatImage, sigma: float) -> FloatImage:
+    """Partly undo a `gaussian_blur` of the same `sigma`."""
+    # One step only. Repeating it overshoots the displayable range and looks worse once clipped.
+    return img + (img - gaussian_blur(img, sigma))
+
+
 def bloom(
     img: FloatImage, source: FloatImage, threshold: float, radius: float, strength: float
 ) -> FloatImage:
@@ -63,10 +70,26 @@ def bloom(
     A pixel starts to glow when its brightest channel passes `threshold` and glows fully at 1.
     """
     # Adding the glow instead would clip large white areas and lose their tint.
+    light, weight = _glow(source, threshold, radius, strength)
+    return img * (1 - weight) + light
+
+
+def remove_bloom(
+    img: FloatImage, source: FloatImage, threshold: float, radius: float, strength: float
+) -> FloatImage:
+    """Undo a `bloom` with the same `source` and parameters. `strength` must be below 1."""
+    light, weight = _glow(source, threshold, radius, strength)
+    return (img - light) / (1 - weight)
+
+
+def _glow(
+    source: FloatImage, threshold: float, radius: float, strength: float
+) -> tuple[FloatImage, FloatImage]:
+    """Return the light that the bright parts of `source` spread, and its blend weight."""
     peak = source.max(axis=2, keepdims=True)
     coverage = np.clip((peak - threshold) / (1 - threshold), 0, 1)
     glow = strength * gaussian_blur(np.concatenate([source * coverage, coverage], axis=2), radius)
-    return img * (1 - glow[..., 3:]) + glow[..., :3]
+    return glow[..., :3], glow[..., 3:]
 
 
 def shadow_crush(img: FloatImage, gamma: float) -> FloatImage:

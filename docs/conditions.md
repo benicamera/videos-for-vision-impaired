@@ -35,11 +35,11 @@ Clouding of the lens scatters light.
 
 `docs/simulation.md` has the exact values.
 
-Enhancement goals: raise local contrast, boost saturation of blue/green hues, reduce bright-source glare (tone-map highlights), crisp edges.
+Enhancement goals: raise local contrast, boost saturation of blue/green hues, reduce bright-source glare (tone-map highlights), crisp edges. The classic baseline inverts each effect in the table. See `docs/enhancement.md`.
 
 ## Adding a condition
 
-1. Create `conditions/<name>.py` implementing `Condition`.
+1. Create `conditions/<name>.py` implementing `Condition`, with both `simulate` and `enhance`.
 2. Register it in `conditions/registry.py`.
 3. Document effects and parameter mapping here.
 4. Add tests: severity 0 is (near-)identity; monotonic effect with severity; determinism.

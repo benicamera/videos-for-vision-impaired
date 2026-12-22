@@ -15,6 +15,8 @@ The cataract filters are implemented. `radial_mask`, `apply_scotoma`, `warp_disp
 | `radial_mask` | `(shape, center, radius, softness)` | float mask 0..1 |
 | `apply_scotoma` | `(img, mask, fill)` | `fill` ∈ `grey`, `blur`, `inpaint` (perceptual completion) |
 | `warp_displacement` | `(img, mask, amplitude, scale, seed)` | smooth noise displacement field for metamorphopsia |
+| `remove_bloom` | `(img, source, threshold, radius, strength)` | inverse of `bloom`, for enhancement |
+| `sharpen` | `(img, sigma)` | partial inverse of `gaussian_blur`, for enhancement: add back what a blur of `sigma` removes |
 | `shadow_crush` | `(img, gamma)` | raise linear light to `gamma`; reduced night vision |
 
 ## Rules
@@ -47,7 +49,7 @@ def simulate(frame, s):
 - **The tint is stronger than it looks.** The contrast step mixes in neutral grey, which dilutes it.
 - **Blur is proportional to severity**, so it starts from zero. A larger sigma hides the haze and glare.
 
-The constants were tuned by eye on a few photos, not against published simulations or clinician feedback. Do that before relying on them, and record new values here.
+The constants were tuned by eye on a few photos, not against published simulations or clinician feedback. Do that before relying on them, and record new values here. The classic enhancement inverts the same constants, so a change here changes the baseline too.
 
 ## Testing
 

@@ -1,8 +1,34 @@
-# AI enhancement (FLUX)
+# Enhancement
 
 Goal: produce a version of the media that is easier to perceive for a viewer with the chosen condition, while staying faithful to the original content. Faithfulness matters more than style: no invented objects, no changed text, no altered faces, no changed motion or timing.
 
-## Approach
+## Classic baseline
+
+Implemented for cataract on still images. It is deterministic, uses no AI, and gives FLUX results something to beat.
+
+`Condition.enhance(frame, severity)` applies the inverse of `Condition.simulate`, so that the simulated view of the result comes close to the original. For cataract it undoes each simulation step in reverse order, with the same constants:
+
+| Simulation step | Inverse |
+|---|---|
+| shadow crush | raise to `1 / gamma` |
+| bloom | subtract the glow and divide by the remaining weight |
+| blur | add back what the same blur removes from the image, once |
+| contrast | scale around the mean luminance by `1 / factor` |
+| tint | divide each channel by its gain |
+
+The inverse is not exact, for three reasons:
+
+- **The display limits it.** A pixel cannot be brighter than white or darker than black, so the result clips. White stays yellowish in the simulated view, because blue is already at its maximum. The higher the severity, the more clips.
+- **Blur destroys fine detail.** Repeating the deblur step recovers slightly more detail at low severity, but it overshoots into halos and colour fringes, and the simulated colours move further from the original. One pass was the best compromise on six sample photos.
+- **The glow is estimated.** It is computed from the original image, not from the enhanced image that the viewer looks at. Areas that the enhancement pushes past the glare threshold cause new glare, which can widen strong edges in the simulated view at high severity.
+
+At severity 1, a bright and saturated photo can therefore end up no closer to the original than without enhancement.
+
+The baseline is tuned to this simulation. A good score against the same simulation does not show that it helps a real viewer.
+
+## FLUX approach (planned)
+
+The rest of this document describes planned work.
 
 1. **Video edit with FLUX** (`docs/flux-integration.md`): each segment of the input goes to FLUX Video Edit (default) or FLUX 3.1 Video, with a prompt describing the target look and what must stay unchanged.
 2. **Conservative by default.** Prompts say what to keep ("keep the camera, framing, timing, faces and on-screen text exactly as in the source").
@@ -43,7 +69,7 @@ Macular degeneration (sketch):
 
 ## Evaluation
 
-Run the enhanced output through the same condition's `simulate` filter (`vfvi compare`). Candidate metrics, computed on the simulated views:
+Run the enhanced output through the same condition's `simulate` filter (`vfvi compare`). Compare FLUX with the classic baseline at the same severity, not only with the original. Candidate metrics, computed on the simulated views:
 
 - Edge strength / sharpness (e.g. Laplacian variance) enhanced vs. original.
 - Michelson / RMS contrast.
