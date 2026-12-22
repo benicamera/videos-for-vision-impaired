@@ -86,7 +86,8 @@ def _glow(
     source: FloatImage, threshold: float, radius: float, strength: float
 ) -> tuple[FloatImage, FloatImage]:
     """Return the light that the bright parts of `source` spread, and its blend weight."""
-    peak = source.max(axis=2, keepdims=True)
+    red, green, blue = cv2.split(source)
+    peak = cv2.max(cv2.max(red, green), blue)[..., np.newaxis]
     coverage = np.clip((peak - threshold) / (1 - threshold), 0, 1)
     glow = strength * gaussian_blur(np.concatenate([source * coverage, coverage], axis=2), radius)
     return glow[..., :3], glow[..., 3:]

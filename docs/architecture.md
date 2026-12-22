@@ -1,6 +1,6 @@
 # Architecture
 
-**Implemented:** `simulate` and the classic `enhance` for cataract on images and video. Each reads the frames, applies the condition's filters to each one, then writes the result and its report. Everything marked *planned* below, and every FLUX stage in the diagram (3b, 4b, and 5b), does not exist yet.
+**Implemented:** `simulate` and the classic `enhance` for cataract on images and video. Both follow the left branch of the diagram (1, 2, 3a, 6, 7), and `enhance` calls `Condition.enhance` in stage 3a. Everything marked *planned* below, and every FLUX stage in the diagram (3b, 4b, 5b), does not exist yet.
 
 ## Pipeline
 
@@ -27,10 +27,10 @@ cli.py          typer app; validates arguments, no filter logic
 frames.py       array types: Frame (sRGB uint8), FloatImage (linear float32)
 core/
   media.py      image read and write, atomic file writes
-  video.py      video probe, decode, encode via ffmpeg subprocess; ordered multi-threaded frame map
+  video.py      video probe, decode, and encode via ffmpeg subprocesses
   report.py     run report model + writer
   errors.py     UserError, MediaError and their exit codes
-  pipeline.py   planned: orchestrates stages; pure of CLI concerns
+  pipeline.py   runs a frame transform over a stream in parallel threads; planned: FLUX stages
   config.py     planned: pydantic models: RunConfig, Severity, paths
 conditions/
   base.py       Condition protocol (see below) and the shared disclaimer
@@ -78,7 +78,7 @@ class EnhancementBackend(Protocol):
 ## Design principles
 
 1. **Conditions are plugins.** Adding one means adding a file in `conditions/` and registering it. No change to `pipeline.py` or the CLI (the CLI choices come from the registry).
-2. **Streaming.** Frames flow through generators; memory stays bounded. `map_frames` filters one frame per CPU core at a time and keeps their order.
+2. **Streaming.** Frames flow through generators; memory stays bounded. `map_frames` holds at most one more frame than there are CPU threads.
 3. **Cost-aware.** Billing is per second of output video; `--dry-run` and `--max-seconds` are mandatory. See `docs/enhancement.md`.
 4. **Cache everything paid.** Key: hash(frame bytes, prompt, model, params, seed).
 5. **Reproducible.** Every run writes a report containing everything needed to reproduce it.

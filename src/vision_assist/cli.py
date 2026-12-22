@@ -13,15 +13,12 @@ from vision_assist.conditions.base import Condition
 from vision_assist.conditions.registry import CONDITIONS
 from vision_assist.core.errors import UserError, VisionAssistError
 from vision_assist.core.media import IMAGE_SUFFIXES, read_image, write_image
+from vision_assist.core.pipeline import map_frames
 from vision_assist.core.report import EnhancementReport, RunReport, write_report
-from vision_assist.core.video import (
-    VIDEO_SUFFIXES,
-    map_frames,
-    probe_video,
-    read_frames,
-    write_video,
-)
+from vision_assist.core.video import VIDEO_SUFFIXES, probe_video, read_frames, write_video
 from vision_assist.frames import Frame
+
+_SUFFIXES = ", ".join(IMAGE_SUFFIXES + VIDEO_SUFFIXES)
 
 app = typer.Typer(
     no_args_is_help=True,
@@ -34,9 +31,7 @@ def _output_option(suffix: str) -> Any:
     return typer.Option("--output", "-o", help=f"Output path. Defaults to <input>{suffix}.<ext>.")
 
 
-InputPath = Annotated[
-    Path, typer.Argument(metavar="INPUT", help="PNG or JPEG image, or MP4, MOV or MKV video.")
-]
+InputPath = Annotated[Path, typer.Argument(metavar="INPUT", help=f"Image or video ({_SUFFIXES}).")]
 ConditionName = Annotated[
     str, typer.Option("--condition", "-c", help=f"One of: {', '.join(CONDITIONS)}.")
 ]
@@ -124,14 +119,13 @@ def _run(
     typer.echo(output)
 
 
-def _transform_video(input_path: Path, output: Path, transform: Callable[[Frame], Frame]) -> None:
-    info = probe_video(input_path)
+def _transform_video(source: Path, output: Path, transform: Callable[[Frame], Frame]) -> None:
+    video = probe_video(source)
     with (
-        closing(read_frames(input_path, info)) as frames,
-        closing(map_frames(transform, frames)) as transformed,
-        typer.progressbar(transformed, length=info.frame_count, file=sys.stderr) as progress,
+        closing(read_frames(video)) as frames,
+        typer.progressbar(frames, length=video.frame_count, file=sys.stderr) as progress,
     ):
-        write_video(output, progress, info, audio=input_path)
+        write_video(output, map_frames(transform, progress), video)
 
 
 def _is_video(path: Path) -> bool:
@@ -155,10 +149,7 @@ def _resolve_output(input_path: Path, output_path: Path | None, default_suffix: 
     output = output_path or input_path.with_stem(f"{input_path.stem}{default_suffix}")
     for path in (input_path, output):
         if path.suffix.lower() not in IMAGE_SUFFIXES + VIDEO_SUFFIXES:
-            raise UserError(
-                f"unsupported file type: {path} "
-                f"(choose from: {', '.join(IMAGE_SUFFIXES + VIDEO_SUFFIXES)})"
-            )
+            raise UserError(f"unsupported file type: {path} (supported: {_SUFFIXES})")
     if _is_video(input_path) != _is_video(output):
         raise UserError(f"input and output must both be images or both be videos: {output}")
     if not output.parent.is_dir():

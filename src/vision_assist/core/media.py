@@ -47,8 +47,8 @@ def write_atomic(path: Path, data: bytes) -> None:
 
 @contextmanager
 def atomic_path(path: Path) -> Iterator[Path]:
-    """Yield a temporary path that replaces `path` on success and is deleted on failure."""
-    temp = path.with_name(f".{path.stem}.{os.getpid()}.tmp{path.suffix}")
+    """Yield a temporary path that replaces `path` on success and is removed on failure."""
+    temp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
         try:
             yield temp

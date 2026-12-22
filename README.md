@@ -4,7 +4,7 @@ A Python CLI and data pipeline that makes video and images more accessible for p
 
 Given an input video or image, it can:
 
-- **Enhance** it for a specific condition, either with classic filters that undo the simulated condition as far as the display allows, or (planned) by restyling it with FLUX 3.1 Video / FLUX Video Edit (image models for stills).
+- **Enhance** it for a specific condition either with classic filters that undo the simulated condition as far as the display allows, or (planned) by restyling it with FLUX 3.1 Video / FLUX Video Edit (image models for stills).
 - **Simulate** the condition with deterministic, static filters, so you can preview what an affected viewer sees and compare before and after.
 
 Supported conditions (initially):
@@ -14,12 +14,12 @@ Supported conditions (initially):
 | Macular degeneration (central scotoma, distortion, lost contrast) | planned | planned |
 | Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video, classic filters only |
 
-> **Status:** early. Cataract simulation and classic enhancement work on images (PNG, JPEG) and video (MP4, MOV, MKV). Macular degeneration and FLUX enhancement are planned.
+> **Status:** early. Cataract simulation and classic enhancement work on PNG and JPEG images and on MP4, MOV, and MKV video. Macular degeneration and FLUX enhancement are planned.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
 
-You need Python 3.11+ and [uv](https://docs.astral.sh/uv/). Video also needs [FFmpeg](https://ffmpeg.org/) on `PATH`.
+You need Python 3.11+ and [uv](https://docs.astral.sh/uv/). Video also needs `ffmpeg` and `ffprobe` on `PATH`.
 
 ```bash
 uv sync
@@ -27,11 +27,11 @@ uv sync
 # Simulate how a person with a cataract might see a photo (no network, deterministic)
 uv run vfvi simulate photo.jpg --condition cataract --severity 0.6 -o out.jpg
 
-# Counteract the same cataract with classic filters (no network, deterministic)
-uv run vfvi enhance photo.jpg --condition cataract --severity 0.6 -o enhanced.jpg
+# Simulate a video, keeping its audio
+uv run vfvi simulate input.mp4 --condition cataract --severity 0.6 -o out.mp4
 
-# Both commands also take video, and keep its audio
-uv run vfvi enhance clip.mp4 --condition cataract --severity 0.6 -o enhanced.mp4
+# Counteract the same cataract with classic filters. This also takes images and video
+uv run vfvi enhance photo.jpg --condition cataract --severity 0.6 -o enhanced.jpg
 
 # List the conditions
 uv run vfvi conditions
@@ -70,7 +70,7 @@ AI coding agents: start with [AGENTS.md](AGENTS.md).
 
 ## Requirements
 
-Python 3.11+. Video needs `ffmpeg` and `ffprobe` on `PATH`, and FLUX enhancement will need a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
+Python 3.11+, and `ffmpeg` for video. The planned FLUX enhancement will need a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
 
 ## License
 

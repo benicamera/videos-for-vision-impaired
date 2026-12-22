@@ -13,7 +13,7 @@ Simulation also serves as the evaluation baseline for enhancement.
 
 ## Status
 
-`vfvi simulate` and the classic (non-AI) `vfvi enhance` work for **cataract** on images (PNG, JPEG) and video (MP4, MOV, MKV). Everything else in the docs is planned: macular degeneration, FLUX enhancement, `compare`, and CI. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
+`vfvi simulate` and the classic (non-AI) `vfvi enhance` work for **cataract** on **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). Everything else in the docs is planned: macular degeneration, FLUX enhancement, `compare`, and CI. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
 
 ## Where to look (read before acting)
 
