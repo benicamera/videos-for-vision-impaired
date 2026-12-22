@@ -2,7 +2,7 @@
 
 Simulation is deterministic, AI-free, and runs per frame (`ndarray -> ndarray`). It lives in `simulation/filters.py` as composable primitives; each condition composes them in a fixed order.
 
-The filters below and the pipelines for cataract and macular degeneration (AMD) are implemented for still images.
+The filters below and the pipelines for cataract and macular degeneration (AMD) are implemented for images and video. Video runs the same filters on each frame.
 
 ## Primitives
 
@@ -23,8 +23,8 @@ The filters below and the pipelines for cataract and macular degeneration (AMD) 
 - Use a `cv2` or PIL function when one does the step. Write `numpy` only for steps that neither covers in float linear light, such as sRGB encoding and the bloom blend. PIL's filters mostly work on 8-bit images, so they fit only outside linear light.
 - Work in **linear light** in every filter (convert from sRGB, convert back). Document where a primitive deliberately skips this.
 - Sizes (σ, radii) are relative to `min(H, W)` so results look the same at any resolution.
-- Anything stochastic takes an explicit `seed`. The same seed and frame size give the same displacement field, so the distortion will not shimmer between video frames. Slow drift over time is a possible later option, also seeded.
-- Severity 0 must return the input unchanged (bit-exact for the identity path).
+- Anything stochastic takes an explicit `seed`. The same seed and frame size give the same displacement field, so the distortion does not shimmer between video frames. Slow drift over time is a possible later option, also seeded.
+- Severity 0 must return the input frame unchanged, bit for bit. A video is encoded again after that, so its file is not bit-exact.
 - Order matters. Cataract: tint → contrast → blur → bloom → shadow crush. AMD: warp → local contrast loss → desaturation → scotoma.
 
 ## Cataract pipeline
@@ -95,3 +95,9 @@ Macular degeneration:
 
 - detail, brightness, and colour in the centre fall, and the affected area and the bend in straight lines grow, as severity rises
 - pixels further from the centre than half the short side are bit-exact
+
+Video, for every condition:
+
+- frame count, size, frame rate, and audio stay the same
+- severity 0 stays close to the source
+- a static clip gives a static output

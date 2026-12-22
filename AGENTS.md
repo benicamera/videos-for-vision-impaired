@@ -13,7 +13,7 @@ Simulation also serves as the evaluation baseline for enhancement.
 
 ## Status
 
-`vfvi simulate` works for **cataract** and **macular degeneration** on **still images** (PNG, JPEG). Everything else in the docs is planned: video, `--gaze`, `--seed`, `enhance`, `compare`, and CI. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
+`vfvi simulate` works for **cataract** and **macular degeneration**, on **images** (PNG, JPEG) and **video** (MP4, MOV, MKV). Everything else in the docs is planned: `--gaze`, `--seed`, `enhance`, `compare`, and CI. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
 
 ## Where to look (read before acting)
 
@@ -35,7 +35,7 @@ Keep docs and code in sync: a change to behaviour updates the matching doc in th
 
 - Python ≥ 3.11, managed with `uv`; `pyproject.toml` is the single config file.
 - CLI: `typer`. Config/models: `pydantic` v2. HTTP: `httpx` (planned).
-- Video I/O (planned): `ffmpeg` / `ffprobe` via subprocess (no heavy wrappers). Image I/O and ops: `numpy` + `opencv-python-headless`.
+- Video I/O: `ffmpeg` / `ffprobe` via subprocess (no heavy wrappers). Image I/O and ops: `numpy` + `opencv-python-headless`.
 - Lint/format: `ruff`. Types: `mypy --strict` (or `pyright`). Tests: `pytest`.
 - Package name: `vision_assist` under `src/`. Console script: `vfvi`.
 

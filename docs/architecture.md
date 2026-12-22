@@ -1,12 +1,12 @@
 # Architecture
 
-**Implemented:** `simulate` for cataract and macular degeneration on PNG and JPEG images. It reads the image, applies the filter, then writes the image and its report. Everything marked *planned* below, and every video and enhancement stage in the diagram, does not exist yet.
+**Implemented:** `simulate` for cataract and macular degeneration on images and video. An image is read, filtered, and written. A video goes through probe, decode, simulate, and encode, one frame at a time. Both get a report. Everything marked *planned* below, and every enhancement stage in the diagram, does not exist yet.
 
 ## Pipeline
 
 ```mermaid
 flowchart TD
-    IN[/"input (video | image)"/] --> P["1 probe<br/>ffprobe → MediaInfo"]
+    IN[/"input (video | image)"/] --> P["1 probe<br/>ffprobe → VideoInfo"]
     P --> D["2 decode<br/>ffmpeg → frames (lazy)<br/>enhance: segment files"]
     D -->|simulate| S["3a simulate<br/>Condition.simulate(frame, severity)"]
     D -->|enhance| G["3b segment<br/>scene cuts → clips ≤ 15 s"]
@@ -26,7 +26,7 @@ flowchart TD
 cli.py          typer app; validates arguments, no filter logic
 frames.py       array types: Frame (sRGB uint8), FloatImage (linear float32)
 core/
-  media.py      image read and write, atomic file writes; planned: video via ffmpeg subprocess
+  media.py      image and video read and write (video via ffmpeg subprocess), atomic file writes
   report.py     run report model + writer
   errors.py     UserError, MediaError and their exit codes
   pipeline.py   planned: orchestrates stages; pure of CLI concerns
@@ -83,7 +83,7 @@ class EnhancementBackend(Protocol):
 
 ## Errors
 
-- User errors (bad path, unknown condition, missing key): `UserError`, exit code 2, one-line message.
+- User errors (bad path, unknown condition, missing ffmpeg, missing key): `UserError`, exit code 2, one-line message.
 - Files that cannot be read, decoded, encoded, or written: `MediaError`, exit code 4, one-line message.
 - Backend failures (planned): retried with backoff for 429/5xx; otherwise `BackendError`, exit code 3.
-- Never leave a partial output file: write to a temp name, rename on success.
+- Never leave a partial output file: write to a temp name, rename on success. A failure or Ctrl-C also stops ffmpeg.

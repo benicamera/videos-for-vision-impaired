@@ -13,8 +13,8 @@
 ## Tests
 
 - `pytest`; tests mirror the source tree under `tests/`.
-- Fixtures: tiny synthetic media generated at test time (e.g. a 64×64 gradient made with ffmpeg or numpy). Never commit media as a fixture.
-- Categories: unit (filters, prompts, cache), property (monotonicity, determinism), integration (CLI via `typer.testing.CliRunner` using `--backend fake`).
+- Fixtures: tiny synthetic media generated at test time (e.g. a 64×64 gradient made with ffmpeg or numpy). `tests/clips.py` makes and reads clips. The video tests need ffmpeg. Never commit media as a fixture.
+- Categories: unit (filters, media, prompts, cache), property (monotonicity, determinism), integration (CLI via `typer.testing.CliRunner` using `--backend fake`).
 - Marks: `live` (real API; opt-in).
 - Required before merge: `ruff check`, `ruff format --check`, `mypy`, `pytest`.
 
