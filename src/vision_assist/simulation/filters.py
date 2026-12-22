@@ -29,7 +29,7 @@ def to_srgb(img: FloatImage) -> Frame:
     """Encode linear light as sRGB code values."""
     x = np.clip(img, 0, 1)
     encoded = np.where(x <= 0.0031308, x * 12.92, 1.055 * x ** (1 / 2.4) - 0.055)
-    return np.rint(encoded * 255).astype(np.uint8)
+    return np.asarray(np.rint(encoded * 255), dtype=np.uint8)
 
 
 def tint(img: FloatImage, gain: tuple[float, float, float]) -> FloatImage:
