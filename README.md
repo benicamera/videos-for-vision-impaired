@@ -14,7 +14,7 @@ Supported conditions (initially):
 | Macular degeneration (central scotoma, distortion, lost contrast) | images and video | images and short clips, FLUX only |
 | Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video with classic filters, images and short clips with FLUX |
 
-> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. FLUX enhancement works for both conditions on images. For clips it has been tried once on the real API, with a [3-second example](examples/README.md#flux-enhancement-of-a-clip).
+> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. FLUX enhancement works for both conditions on images. For clips it has only been tried on the real API with one [3-second example](examples/README.md#flux-enhancement-of-a-clip).
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
