@@ -1,6 +1,6 @@
 # Architecture
 
-**Implemented:** `simulate` for cataract and macular degeneration, and the classic `enhance` for cataract, on images and video. Both follow the left branch of the diagram (1, 2, 3a, 6, 7), and `enhance` calls `EnhanceableCondition.enhance` in stage 3a. Everything marked *planned* below, and every FLUX stage in the diagram (3b, 4b, 5b), does not exist yet.
+**Implemented:** `simulate` for cataract and macular degeneration, and the classic `enhance` for cataract, on images and video. Both follow the left branch of the diagram (1, 2, 3a, 6, 7), and `enhance` calls `EnhanceableCondition.enhance` in stage 3a. `FluxBackend` can edit one image or one clip (4b) from Python, but no command calls it. Everything marked *planned* below, the FLUX stages 3b and 5b, and FLUX in the CLI do not exist yet.
 
 ## Pipeline
 
@@ -10,7 +10,7 @@ flowchart TD
     P --> D["2 decode<br/>ffmpeg → frames (lazy)<br/>enhance: segment files"]
     D -->|simulate| S["3a simulate<br/>Condition.simulate(frame, severity)"]
     D -->|enhance| G["3b segment<br/>scene cuts → clips ≤ 15 s"]
-    G --> E["4b enhance<br/>EnhancementBackend.enhance_clip"]
+    G --> E["4b enhance<br/>FluxBackend.enhance_clip"]
     E --> T["5b stitch<br/>concat, restore audio, optional upscale"]
     S --> ENC["6 encode<br/>ffmpeg, original audio re-muxed"]
     T --> ENC
@@ -26,27 +26,26 @@ flowchart TD
 cli.py          typer app; validates arguments, no filter logic
 frames.py       array types: Frame (sRGB uint8), FloatImage (linear float32)
 core/
-  media.py      image read and write, atomic file writes
+  media.py      image read, write, encode and decode, atomic file writes
   video.py      video probe, decode, and encode via ffmpeg subprocesses
   report.py     run report model + writer
-  errors.py     UserError, MediaError and their exit codes
+  errors.py     UserError, BackendError, MediaError and their exit codes
   pipeline.py   runs a frame transform over a stream in parallel threads; planned: FLUX stages
   config.py     planned: pydantic models: RunConfig, Severity, paths
 conditions/
-  base.py       condition protocols (see below), the shared disclaimer, and `lerp` for severity
+  base.py       condition protocols (see below), and what conditions share: the disclaimer, severity helpers, and the end of every prompt
   registry.py   name → Condition
   cataract.py
   macular_degeneration.py
 simulation/
   filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush, the inverses of blur and glare, desaturation, radial mask, blend, warp
-enhancement/    planned
-  backend.py    EnhancementBackend protocol
-  flux_bfl.py   BFL API client (async polling)
-  fake.py       deterministic test backend
-  prompts.py    prompt builders per condition
-  segments.py   scene-aware segmentation and stitching
-  temporal.py   keyframe fallback: selection + propagation (optical flow / tone curve)
-  cache.py      content-hash cache of API results
+enhancement/
+  flux_bfl.py   FluxBackend, the BFL API client (submit, poll, download)
+  backend.py    planned: EnhancementBackend protocol
+  fake.py       planned: deterministic test backend
+  segments.py   planned: scene-aware segmentation and stitching
+  temporal.py   planned: keyframe fallback: selection + propagation (optical flow / tone curve)
+  cache.py      planned: content-hash cache of API results
 ```
 
 ## Key interfaces
@@ -58,19 +57,27 @@ class Condition(Protocol):
     disclaimer: str
 
     def simulate(self, frame: Frame, severity: float) -> Frame: ...
+    def enhancement_prompt(self, severity: float) -> str: ...  # for FLUX
 
 
 class EnhanceableCondition(Condition, Protocol):  # cataract only so far
     def enhance(self, frame: Frame, severity: float) -> Frame: ...  # classic, non-AI
+
+
+class FluxBackend:  # every call is paid
+    def enhance_image(self, image: Frame, prompt: str) -> Frame: ...
+    def enhance_clip(self, clip: Path, prompt: str, *, out: Path) -> Path: ...
 ```
 
-Planned additions, each made when the first caller needs it: a `seed` for `simulate` (the AMD distortion uses a constant seed until then), a fixation point for `simulate` (now the frame centre), `enhancement_prompt(severity)`, and `enhancement_params(severity)`.
+Each condition owns its prompt, so that adding a condition needs no edit in `enhancement/`.
+
+Planned additions, each made when the first caller needs it: a `seed` for `simulate` (the AMD distortion uses a constant seed until then), a fixation point for `simulate` (now the frame centre), `enhancement_params(severity)`, and a protocol that `FluxBackend` and the fake backend share:
 
 ```python
 # Planned
 class EnhancementBackend(Protocol):
     def enhance_clip(self, clip: Path, prompt: str, *, out: Path) -> Path: ...  # video-native
-    def enhance_image(self, image: np.ndarray, prompt: str) -> np.ndarray: ...  # stills / fallback
+    def enhance_image(self, image: Frame, prompt: str) -> Frame: ...  # stills / fallback
     def estimate_cost(self, seconds: float, resolution: str) -> Cost: ...
 ```
 
@@ -90,5 +97,5 @@ class EnhancementBackend(Protocol):
 
 - User errors (bad path, unknown condition, missing key): `UserError`, exit code 2, one-line message.
 - Files that cannot be read, decoded, encoded, or written: `MediaError`, exit code 4, one-line message.
-- Backend failures (planned): retried with backoff for 429/5xx; otherwise `BackendError`, exit code 3.
+- Failures of the FLUX API: `BackendError`, exit code 3, one short line. `docs/flux-integration.md` lists what is retried first.
 - Never leave a partial output file: write to a temp name, rename on success.

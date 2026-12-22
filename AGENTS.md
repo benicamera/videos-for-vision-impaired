@@ -13,7 +13,7 @@ Simulation also serves as the evaluation baseline for enhancement.
 
 ## Status
 
-`vfvi simulate` works for **cataract** and **macular degeneration**, and the classic (non-AI) `vfvi enhance` for **cataract**. Both take **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). Everything else in the docs is planned: enhancement for macular degeneration, FLUX enhancement, `--gaze`, `--seed`, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
+`vfvi simulate` works for **cataract** and **macular degeneration**, and the classic (non-AI) `vfvi enhance` for **cataract**. Both take **still images** (PNG, JPEG) and **video** (MP4, MOV, MKV). A Python client for the FLUX image and video edit endpoints (`enhancement/flux_bfl.py`) and one FLUX prompt per condition also work, but no command uses them yet. Everything else in the docs is planned: FLUX in `vfvi enhance` (with `--dry-run`, `--max-seconds`, segmentation, and the cache), classic enhancement for macular degeneration, `--gaze`, `--seed`, and `compare`. CI (`.github/workflows/ci.yml`) checks formatting and runs the tests. Do not start a planned part unless the task asks for it. New code follows `docs/architecture.md` and `docs/conventions.md`.
 
 ## Where to look (read before acting)
 
@@ -34,7 +34,7 @@ Keep docs and code in sync: a change to behaviour updates the matching doc in th
 ## Stack and tooling
 
 - Python ≥ 3.11, managed with `uv`; `pyproject.toml` is the single config file.
-- CLI: `typer`. Config/models: `pydantic` v2. HTTP: `httpx` (planned).
+- CLI: `typer`. Config/models: `pydantic` v2. HTTP: `httpx`.
 - Video I/O: `ffmpeg` / `ffprobe` via subprocess (no heavy wrappers). Image I/O and ops: `numpy` + `opencv-python-headless`.
 - Lint/format: `ruff`. Types: `mypy --strict` (or `pyright`). Tests: `pytest`.
 - Package name: `vision_assist` under `src/`. Console script: `vfvi`.

@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting and runs the tests. That covers M0, M1, and M2 without golden tests. `vfvi enhance` has a classic (non-AI) version for cataract, which is the baseline for M5. The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
+`vfvi simulate` works for cataract and macular degeneration on images and video. CI checks formatting and runs the tests. That covers M0, M1, and M2 without golden tests. `vfvi enhance` has a classic (non-AI) version for cataract, which is the baseline for M5. From M3 and M4, the Python client for FLUX Video Edit and FLUX 3.1 Image and one prompt per condition exist. No command uses them yet, and they have not been tried on the real API. The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
 
 ## Milestones
 

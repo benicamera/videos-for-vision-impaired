@@ -14,7 +14,7 @@ Supported conditions (initially):
 | Macular degeneration (central scotoma, distortion, lost contrast) | images and video | planned |
 | Cataract (haze, glare, yellowing, reduced contrast) | images and video | images and video, classic filters only |
 
-> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. Enhancement for macular degeneration and FLUX enhancement are planned.
+> **Status:** early. Simulation of both conditions and classic enhancement for cataract work on PNG and JPEG images and on MP4, MOV, and MKV video. Enhancement for macular degeneration and FLUX enhancement are planned as commands. A [Python client for FLUX](docs/flux-integration.md#use-from-python) with one prompt per condition already exists.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
@@ -73,7 +73,7 @@ AI coding agents: start with [AGENTS.md](AGENTS.md).
 
 ## Requirements
 
-Python 3.11+, and `ffmpeg` for video. The planned FLUX enhancement will need a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
+Python 3.11+, and `ffmpeg` for video. FLUX enhancement needs a BFL API key (`BFL_API_KEY`). Simulation and classic enhancement need no key.
 
 ## License
 

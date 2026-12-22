@@ -81,7 +81,7 @@ List registered conditions with a one-line description and the disclaimer.
 |---|---|
 | 0 | success |
 | 2 | user error (bad args, missing file or key) |
-| 3 | backend/API failure (planned) |
+| 3 | backend/API failure (planned: no command calls the API yet) |
 | 4 | a file cannot be read, decoded, encoded, or written |
 
 ## Output conventions
