@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract on images and video. That covers M0 without CI, M1, and the cataract part of M2.
+`vfvi simulate` works for cataract on images and video. CI checks formatting and runs the tests. That covers M0, M1, and the cataract part of M2.
 
 ## Milestones
 
