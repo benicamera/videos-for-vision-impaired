@@ -1,0 +1,63 @@
+# AGENTS.md
+
+Instructions for AI coding agents working in this repo. Humans: see `README.md`.
+
+## Project in one paragraph
+
+A Python CLI / data pipeline that takes an input video (or image) and does one of two things for a given visual impairment (currently **macular degeneration** and **cataract**):
+
+1. **enhance** – restyle/re-render the media with FLUX (BFL API) so it is easier to see for a person with that condition.
+2. **simulate** – apply deterministic, static (non-AI) filters that approximate what a person with that condition sees.
+
+Simulation also serves as the evaluation baseline for enhancement.
+
+## Status
+
+**Docs-only phase. There is no code yet.** Do not add source code, `pyproject.toml`, or CI unless the task explicitly asks for it. When code starts, follow `docs/architecture.md` and `docs/conventions.md`.
+
+## Where to look (read before acting)
+
+| Topic | File |
+|---|---|
+| Pipeline stages, module layout, data flow | `docs/architecture.md` |
+| CLI commands, flags, exit codes | `docs/cli.md` |
+| Condition definitions (clinical background, parameters) | `docs/conditions.md` |
+| Static simulation filters | `docs/simulation.md` |
+| AI enhancement, prompts, temporal consistency | `docs/enhancement.md` |
+| FLUX / BFL API integration | `docs/flux-integration.md` |
+| Coding style, testing, tooling | `docs/conventions.md` |
+| Roadmap and open questions | `docs/roadmap.md` |
+| Decision records (ADRs) | `docs/decisions/` |
+
+Keep docs and code in sync: a change to behaviour updates the matching doc in the same commit.
+
+## Stack and tooling (target)
+
+- Python ≥ 3.11, managed with `uv`; `pyproject.toml` is the single config file.
+- CLI: `typer`. Config/models: `pydantic` v2. HTTP: `httpx`.
+- Video I/O: `ffmpeg` / `ffprobe` via subprocess (no heavy wrappers). Image ops: `numpy` + `opencv-python-headless`.
+- Lint/format: `ruff`. Types: `mypy --strict` (or `pyright`). Tests: `pytest`.
+- Package name: `vision_assist` under `src/`. Console script: `vfvi`.
+
+## Non-negotiable rules
+
+1. **Never call the real BFL API in tests.** Use a fake/recorded backend. Real calls cost money and are nondeterministic.
+2. **Never commit secrets.** API key comes from `BFL_API_KEY` env var only. Never log it.
+3. **FLUX has no negative prompts.** Describe what you want, not what to avoid (see `docs/flux-integration.md`).
+4. **Simulation must be deterministic and AI-free.** Same input + params ⇒ identical output. No network, no randomness without a seed.
+5. **Conditions are plugins with parameters, not hard-coded branches.** Adding a condition must not require edits to pipeline core (see `docs/architecture.md`).
+6. **Cost safety.** Any command that would trigger paid API calls must support `--dry-run` and print an estimate first; never process a whole video via API by default without a frame-sampling/keyframe strategy.
+7. **Don't overclaim medically.** Simulations are approximations, not diagnostic tools. Keep disclaimers from `docs/conditions.md` in user-facing output/docs.
+8. Large media files are never committed; use `data/` (gitignored) and tiny synthetic fixtures under `tests/fixtures/`.
+
+## Working agreements
+
+- Small, focused commits; imperative subject lines.
+- Prefer pure functions for frame transforms (`ndarray -> ndarray`) so they are trivially testable.
+- Ask or record in `docs/roadmap.md` (Open questions) rather than guessing on product decisions.
+- New architectural decision ⇒ add `docs/decisions/NNNN-title.md`.
+- Don't add dependencies without noting why in the PR/commit.
+
+## Known caveat (important)
+
+The brief says "Flux 3.1 video/image". As of writing, BFL's public API offers FLUX.2 / FLUX.1 **image** models; no FLUX video model or "3.1" version is documented. The design therefore treats video as a sequence of frames behind a swappable `EnhancementBackend` interface. See `docs/decisions/0001-flux-backend-and-video-strategy.md`. Verify against current BFL docs before implementing, and update that ADR.
