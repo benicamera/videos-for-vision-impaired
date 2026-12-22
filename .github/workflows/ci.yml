@@ -55,8 +55,8 @@ jobs:
         os: [ubuntu-latest]
         python: ["3.11", "3.12", "3.13", "3.14"]
         include:
-          # Intel, because jobs for the Apple Silicon runners were never picked up.
-          - os: macos-15-intel
+          # Not Intel: Homebrew has no prebuilt ffmpeg for it and builds it for over 30 minutes.
+          - os: macos-15
             python: "3.14"
     runs-on: ${{ matrix.os }}
     # Installing ffmpeg has taken over 15 minutes when a package mirror was slow.
