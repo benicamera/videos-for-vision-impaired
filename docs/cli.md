@@ -54,7 +54,7 @@ The rules for file types, image output, and video output are the same as for `si
 | Flag | Default | Meaning |
 |---|---|---|
 | `--backend` | `classic` | `classic` \| `bfl`. **`bfl` is FLUX and costs money** |
-| `--look` | `photo` | which prompt of the condition to use. `macular-degeneration` also has `outline` |
+| `--look` | the condition's only look | which prompt of the condition to use: `photo` for `cataract`, `outline` for `macular-degeneration` |
 | `--focus` | off | also remove distractions. Compare the result with the source, because FLUX decides what a distraction is |
 | `--dry-run` | off | print the number of segments, the seconds, and the estimated cost. Sends nothing and needs no key |
 | `--rate` | none | credits per image, or per second of video, for the estimate of `--dry-run`. Prices are on https://docs.bfl.ai/quick_start/pricing |

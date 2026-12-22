@@ -21,7 +21,7 @@ Supported conditions (initially):
 
 One 5-second clip through every mode. The effects differ a lot, and **FLUX can change what happens in the picture**, so compare each result with the original.
 
-![Eight versions of the same penalty kick side by side: original, classic cataract filter, and six FLUX edits](examples/goal/overview.webp)
+![Six versions of the same penalty kick side by side: original, classic cataract filter, and four FLUX edits](examples/goal/overview.webp)
 
 <details>
 <summary>The same versions as seen with the condition (simulated)</summary>
@@ -37,8 +37,6 @@ One 5-second clip through every mode. The effects differ a lot, and **FLUX can c
 | Cataract, classic filters (free) | [video](examples/goal/classic_cataract.mp4) | [video](examples/goal/classic_cataract_sim.mp4) |
 | Cataract, FLUX | [video](examples/goal/flux_cataract.mp4) | [video](examples/goal/flux_cataract_sim.mp4) |
 | Cataract, FLUX with `--focus` | [video](examples/goal/flux_cataract_focus.mp4) | [video](examples/goal/flux_cataract_focus_sim.mp4) |
-| Macular degeneration, `photo` | [video](examples/goal/flux_md_photo.mp4) | [video](examples/goal/flux_md_photo_sim.mp4) |
-| Macular degeneration, `photo` with `--focus` | [video](examples/goal/flux_md_photo_focus.mp4) | [video](examples/goal/flux_md_photo_focus_sim.mp4) |
 | Macular degeneration, `outline` | [video](examples/goal/flux_md_outline.mp4) | [video](examples/goal/flux_md_outline_sim.mp4) |
 | Macular degeneration, `outline` with `--focus` | [video](examples/goal/flux_md_outline_focus.mp4) | [video](examples/goal/flux_md_outline_focus_sim.mp4) |
 
@@ -46,8 +44,7 @@ What we saw in single frames (one run each):
 
 - `outline` with `--focus` is the clearest: the crowd and adverts are gone, players have dark edges, and shirt colours stay.
 - `outline` without `--focus` changes Ecuador's yellow shirts to light blue.
-- `photo` with `--focus` keeps the crowd, adds a player who is not there, and moves another.
-- Without `--focus`, FLUX changes little for cataract and for `photo`.
+- Without `--focus`, FLUX changes little for cataract.
 
 Source: [2022 FIFA World Cup's first goal](https://commons.wikimedia.org/wiki/File:2022_FIFA_World_Cup's_first_goal_by_Enner_Valencia_of_Ecuador_against_Qatar.webm) by Mehr News Agency, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), trimmed and edited. [Details and commands](examples/README.md#penalty-goal-every-mode).
 

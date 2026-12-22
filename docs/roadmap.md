@@ -25,7 +25,6 @@ Resolve these with the owner before or during the milestone named.
 | 3 | Who is the target viewer: the impaired person directly (an accessibility player), or content creators who preview their material? | M2 |
 | 4 | Is there a budget cap per video? It drives the default of `--max-seconds`. | M3 |
 | 5 | Are there clinical advisers or user testers for validating the simulation parameters? | M2 |
-| 9 | Which macular degeneration prompt helps more, `photo` or `outline`? Both stay until the owner has tried them with patients. | M3 |
 | 6 | Which `--backend` does `vfvi enhance` use by default: `classic` (free, the default for now) or `bfl` (paid)? | M3 |
 | 7 | How should HDR video be handled: tone-map it to SDR, or filter it in HDR? It is refused for now. | M2 |
 | 8 | Should audio be modified (e.g. audio description)? It is out of scope for now. | later |

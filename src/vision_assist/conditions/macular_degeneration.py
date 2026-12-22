@@ -41,16 +41,6 @@ class MacularDegeneration:
 
     def enhancement_prompts(self, severity: float, *, focus: bool = False) -> Mapping[str, str]:
         return {
-            "photo": edit_prompt(
-                f"Apply a {strength(severity)} visibility enhancement to the whole scene, as a "
-                "realistic photograph with natural materials and lighting. "
-                "Make the edges of people and objects crisp and high in contrast. "
-                "Brighten each main subject and darken the background directly behind it, so that "
-                "it stands out clearly. "
-                "Calm the fine texture in the background. "
-                "Make the colours richer.",
-                focus=focus,
-            ),
             "outline": edit_prompt(
                 f"Apply a {strength(severity)} visibility restyle to the whole scene. "
                 "Draw bold outlines around people and objects, and make thin lines thicker. "
