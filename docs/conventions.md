@@ -6,7 +6,7 @@
 - Full type hints; `mypy --strict` clean. Use `numpy.typing.NDArray[np.uint8]` for frames.
 - `ruff` for lint and format (line length 100). No unused code, and no commented-out blocks.
 - `pydantic` v2 models for all config and report schemas; no free-form dicts crossing module boundaries.
-- Prefer small pure functions. I/O (ffmpeg, HTTP, disk) is isolated in `core/media.py`, `enhancement/flux_bfl.py` and `enhancement/cache.py`.
+- Prefer small pure functions. I/O (ffmpeg, HTTP, disk) is isolated in `core/media.py`, `core/video.py`, `enhancement/flux_bfl.py` and `enhancement/cache.py`.
 - Logging via `logging` (no `print` outside the CLI layer). Progress via `rich` or `typer.progressbar` on stderr.
 - Docstrings: one-line summary plus parameter semantics where not obvious (e.g. units, ranges).
 
