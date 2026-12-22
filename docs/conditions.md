@@ -8,18 +8,20 @@ Each condition is a plugin implementing the `Condition` protocol (`docs/architec
 
 Damage to the macula causes loss of **central** vision while peripheral vision is retained.
 
-Visual effects to model:
+Visual effects in the simulation:
 
 | Effect | Description | Parameter driver |
 |---|---|---|
-| Central scotoma | Dark/blurred/greyed region at the point of fixation; may be filled in by the brain ("perceptual completion") | radius ∝ severity (≈ 5% → 30% of the frame's short side); soft edge |
-| Metamorphopsia | Straight lines look wavy/distorted near the scotoma | low-frequency displacement field, amplitude ∝ severity |
-| Contrast loss | Reduced contrast sensitivity, especially in the affected region | blend toward local mean |
-| Colour desaturation | Mild, in the central region | optional, severity-scaled |
+| Central scotoma | Dim, grey, blurred patch at the point of fixation | radius grows linearly with severity, from 5% to 30% of the frame's short side; opacity ∝ √severity; soft edge |
+| Metamorphopsia | Straight lines look wavy in and around the scotoma | smooth displacement field, amplitude ∝ severity |
+| Contrast loss | Reduced contrast in and around the scotoma | blend toward the local mean, weight ∝ severity |
+| Colour desaturation | Weaker colour in and around the scotoma | blend toward the luminance, weight ∝ severity |
+
+The rest of the frame does not change. The brain may fill in a scotoma with its surroundings ("perceptual completion"). The simulation does not model that. `docs/simulation.md` has the exact values.
 
 Enhancement goals: keep important content (faces, text, action) away from the central scotoma zone is not feasible for generic video, so the strategy is: strong edges and local contrast, larger/thicker details, reduced fine texture, simplified high-contrast rendering of important subjects. See `docs/enhancement.md`.
 
-Gaze: the scotoma is anchored to the viewer's fixation, not the frame. Default is frame centre; `--gaze X,Y` overrides.
+Gaze: the scotoma is anchored to the viewer's fixation, not the frame. The simulation assumes that the viewer looks at the frame centre. A `--gaze X,Y` flag to change that is planned.
 
 ## Cataract
 
@@ -42,6 +44,6 @@ Enhancement goals: raise local contrast, boost saturation of blue/green hues, re
 1. Create `conditions/<name>.py` implementing `Condition`.
 2. Register it in `conditions/registry.py`.
 3. Document effects and parameter mapping here.
-4. Add tests: severity 0 is (near-)identity; monotonic effect with severity; determinism.
+4. Add tests that each effect grows with severity. `tests/conditions/test_every_condition.py` already checks every registered condition for the severity 0 copy, determinism, an unmodified input, and resolution independence.
 
 Candidates later: glaucoma (tunnel vision), diabetic retinopathy (floaters/patches), colour-vision deficiency (protan/deutan/tritan).

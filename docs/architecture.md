@@ -1,6 +1,6 @@
 # Architecture
 
-**Implemented:** `simulate` for cataract on PNG and JPEG images. It reads the image, applies the filter, then writes the image and its report. Everything marked *planned* below, and every video and enhancement stage in the diagram, does not exist yet.
+**Implemented:** `simulate` for cataract and macular degeneration on PNG and JPEG images. It reads the image, applies the filter, then writes the image and its report. Everything marked *planned* below, and every video and enhancement stage in the diagram, does not exist yet.
 
 ## Pipeline
 
@@ -32,12 +32,12 @@ core/
   pipeline.py   planned: orchestrates stages; pure of CLI concerns
   config.py     planned: pydantic models: RunConfig, Severity, paths
 conditions/
-  base.py       Condition protocol (see below) and the shared disclaimer
+  base.py       Condition protocol (see below), the shared disclaimer, and `lerp` for severity
   registry.py   name → Condition
   cataract.py
-  macular_degeneration.py   planned
+  macular_degeneration.py
 simulation/
-  filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush; planned: scotoma mask, warp
+  filters.py    reusable primitives: blur, contrast, tint, glare, shadow crush, desaturation, radial mask, blend, warp
 enhancement/    planned
   backend.py    EnhancementBackend protocol
   flux_bfl.py   BFL API client (async polling)
@@ -59,7 +59,7 @@ class Condition(Protocol):
     def simulate(self, frame: Frame, severity: float) -> Frame: ...
 ```
 
-Planned additions, each made when the first caller needs it: a `seed` for `simulate` (AMD distortion), `enhancement_prompt(severity)`, and `enhancement_params(severity)`.
+Planned additions, each made when the first caller needs it: a `seed` for `simulate` (the AMD distortion uses a constant seed until then), a fixation point for `simulate` (now the frame centre), `enhancement_prompt(severity)`, and `enhancement_params(severity)`.
 
 ```python
 # Planned
@@ -71,7 +71,7 @@ class EnhancementBackend(Protocol):
 
 - `severity` is a float in `[0, 1]`; each condition documents what 0 and 1 mean.
 - Frames are `uint8` RGB `ndarray` of shape `(H, W, 3)`.
-- Simulation filters must be pure functions. Randomness comes only from the explicit `seed`.
+- Simulation filters must be pure functions. Randomness comes only from an explicit `seed`.
 
 ## Design principles
 

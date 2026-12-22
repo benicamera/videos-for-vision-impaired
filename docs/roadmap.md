@@ -2,7 +2,7 @@
 
 ## Status
 
-`vfvi simulate` works for cataract on still images. That covers M0 without CI, the image part of M1, and the cataract part of M2.
+`vfvi simulate` works for cataract and macular degeneration on still images. That covers M0 without CI, the image part of M1, and M2 without golden tests. The `--gaze` and `--seed` flags in `docs/cli.md` are still planned.
 
 ## Milestones
 

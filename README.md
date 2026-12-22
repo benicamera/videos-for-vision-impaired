@@ -11,10 +11,10 @@ Supported conditions (initially):
 
 | Condition | Simulation | Enhancement |
 |---|---|---|
-| Macular degeneration (central scotoma, distortion, lost contrast) | planned | planned |
+| Macular degeneration (central scotoma, distortion, lost contrast) | still images | planned |
 | Cataract (haze, glare, yellowing, reduced contrast) | still images | planned |
 
-> **Status:** early. Cataract simulation works on PNG and JPEG images. Video, macular degeneration, and enhancement are planned.
+> **Status:** early. Simulation of both conditions works on PNG and JPEG images. Video and enhancement are planned.
 > Simulations are approximations for design and awareness. They are not medical devices or diagnostic tools.
 
 ## Usage
@@ -27,13 +27,16 @@ uv sync
 # Simulate how a person with a cataract might see a photo (no network, deterministic)
 uv run vfvi simulate photo.jpg --condition cataract --severity 0.6 -o out.jpg
 
+# Simulate how a person with macular degeneration might see it
+uv run vfvi simulate photo.jpg --condition macular-degeneration --severity 0.6 -o out_amd.jpg
+
 # List the conditions
 uv run vfvi conditions
 ```
 
-`simulate` also writes `out.jpg.report.json` with the settings it used.
+`simulate` also writes a report beside each output, such as `out.jpg.report.json`, with the settings it used.
 
-See [examples/](examples/README.md) for a photo before and after.
+See [examples/](examples/README.md) for a photo before and after each simulation.
 
 ## Planned usage
 

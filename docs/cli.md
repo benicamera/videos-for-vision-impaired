@@ -17,11 +17,11 @@ Apply static filters. No network, deterministic.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `-c/--condition` | required | `cataract` (list comes from the registry; `macular-degeneration` is planned) |
+| `-c/--condition` | required | `cataract` or `macular-degeneration` (list comes from the registry) |
 | `-s/--severity` | `0.5` | float 0–1 |
 | `-o/--output` | `<input>_sim.<ext>` | output path; its extension sets the format. An existing file is replaced |
-| `--seed` | `0` | planned: seed for any noise component |
-| `--gaze X,Y` | centre | planned: normalised fixation point (macular scotoma is gaze-anchored) |
+| `--seed` | `0` | planned: seed for any noise component. The macular degeneration distortion uses a fixed seed for now |
+| `--gaze X,Y` | centre | planned: normalised fixation point. The macular scotoma is always at the frame centre for now |
 
 The input and the output must be `.png`, `.jpg`, or `.jpeg`. Any other extension, including video, exits with code 2. The output cannot be the input file.
 
