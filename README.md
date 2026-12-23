@@ -1,5 +1,9 @@
 # videos-for-vision-impaired
 
+[![CI](https://github.com/benicamera/videos-for-vision-impaired/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/benicamera/videos-for-vision-impaired/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
 A Python CLI and data pipeline that makes video and images more accessible for people with visual impairments.
 
 Given an input video or image, it can:
@@ -78,13 +82,6 @@ uv run vfvi conditions
 Both commands also write a report beside the output, such as `out.jpg.report.json`, with the settings they used.
 
 See [examples/](examples/README.md) for a photo before and after each command.
-
-## Planned usage
-
-```bash
-# Side-by-side: original | simulated-original | enhanced | simulated-enhanced
-vfvi compare input.mp4 --condition cataract -o compare.mp4
-```
 
 See [docs/cli.md](docs/cli.md) for the full specification.
 

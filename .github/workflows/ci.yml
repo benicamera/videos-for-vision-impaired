@@ -48,13 +48,18 @@ jobs:
       - run: uv run mypy src
 
   test:
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13", "3.14"]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Installing ffmpeg has taken over 15 minutes when a package mirror was slow.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.11"
+          python-version: ${{ matrix.python }}
       - name: Install ffmpeg for the video tests
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
-      - run: uv run pytest
+      - run: uv run pytest --cov=vision_assist --cov-report=term-missing

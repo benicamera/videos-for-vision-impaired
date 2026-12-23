@@ -4,12 +4,12 @@ Console script: `vfvi` (package `vision_assist`). Built with `typer`.
 
 **Implemented:** `vfvi simulate` and `vfvi enhance` (classic filters or FLUX) on images and video, and `vfvi conditions`. Anything marked *planned* does not exist yet.
 
-## Global options (planned)
+## Global options
 
 | Flag | Meaning |
 |---|---|
-| `-v/--verbose` | debug logging to stderr |
-| `--version` | print version |
+| `--version` | print the version and exit |
+| `-v/--verbose` | planned: debug logging to stderr |
 
 ## `vfvi simulate INPUT`
 
